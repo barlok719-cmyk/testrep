@@ -90,18 +90,14 @@ jobs:
       - name: Download CFR decompiler
         shell: bash
         run: |
-          curl --fail --location --retry 3 \\
-            https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar \\
-            --output cfr.jar
+          curl --fail --location --retry 3 https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar --output cfr.jar
 
       - name: Decompile Java ME classes
         shell: bash
         run: |
           mkdir -p analysis-output/decompiled
           set +e
-          java -jar cfr.jar ICQ_eng-spaces.im.jar \\
-            --outputdir analysis-output/decompiled \\
-            --silent true 2>&1 | tee analysis-output/decompiler.log
+          java -jar cfr.jar ICQ_eng-spaces.im.jar --outputdir analysis-output/decompiled --silent true 2>&1 | tee analysis-output/decompiler.log
           result=${PIPESTATUS[0]}
           echo "CFR exit code: ${result}" | tee analysis-output/DECOMPILATION_STATUS.txt
           # Keep the job alive so the logs and partial output are uploaded for inspection.
@@ -111,17 +107,17 @@ jobs:
         if: always()
         shell: bash
         run: |
-          {
-            echo "# Analysis run"
-            echo
-            echo "- Source JAR: `ICQ_eng-spaces.im.jar` (read-only)"
-            echo "- Decompiler: CFR 0.152"
-            echo "- Generated: `analysis-output/ARCHIVE_INVENTORY.md`"
-            echo "- Extracted non-class resources: `analysis-output/resources/`"
-            echo "- Decompiled sources: `analysis-output/decompiled/`"
-            echo
-            echo "Inspect decompiler.log and DECOMPILATION_STATUS.txt for warnings or errors."
-          } > analysis-output/README.md
+          cat > analysis-output/README.md <<'EOF'
+          # Analysis run
+
+          - Source JAR: ICQ_eng-spaces.im.jar (read-only)
+          - Decompiler: CFR 0.152
+          - Inventory: analysis-output/ARCHIVE_INVENTORY.md
+          - Extracted non-class resources: analysis-output/resources/
+          - Decompiled sources: analysis-output/decompiled/
+
+          Inspect decompiler.log and DECOMPILATION_STATUS.txt for warnings or errors.
+          EOF
 
       - name: Upload analysis results
         if: always()
