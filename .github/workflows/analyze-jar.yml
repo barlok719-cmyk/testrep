@@ -13,7 +13,7 @@ permissions:
 jobs:
   analyze:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -50,9 +50,9 @@ jobs:
               "",
               "| Entry | Size (bytes) |",
               "|---|---:|",
+              "",
           ]
-          classes = []
-          non_classes = []
+          classes, non_classes = [], []
           with ZipFile(jar) as zf:
               for info in sorted(zf.infolist(), key=lambda x: x.filename.lower()):
                   if info.is_dir():
@@ -63,7 +63,6 @@ jobs:
                       classes.append(name)
                   else:
                       non_classes.append(name)
-                      # Extract non-class files only; never overwrite the source JAR.
                       target = (resources / name).resolve()
                       if resources.resolve() not in target.parents:
                           raise SystemExit(f"Unsafe archive path: {name}")
@@ -84,13 +83,51 @@ jobs:
           lines += [f"- `{name}`" for name in classes]
           lines += ["", "## Non-class resource paths", ""]
           lines += [f"- `{name}`" for name in non_classes]
-          (out / "ARCHIVE_INVENTORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          (out / "ARCHIVE_INVENTORY.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
           print(f"Inventory complete: {len(classes)} classes, {len(non_classes)} other files")
           PY
 
       - name: Download CFR decompiler
         shell: bash
         run: |
-          curl --fail --location --retry 3 \
-            https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar \
+          curl --fail --location --retry 3 \\
+            https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar \\
             --output cfr.jar
+
+      - name: Decompile Java ME classes
+        shell: bash
+        run: |
+          mkdir -p analysis-output/decompiled
+          set +e
+          java -jar cfr.jar ICQ_eng-spaces.im.jar \\
+            --outputdir analysis-output/decompiled \\
+            --silent true 2>&1 | tee analysis-output/decompiler.log
+          result=${PIPESTATUS[0]}
+          echo "CFR exit code: ${result}" | tee analysis-output/DECOMPILATION_STATUS.txt
+          # Keep the job alive so the logs and partial output are uploaded for inspection.
+          exit 0
+
+      - name: Write run summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "# Analysis run"
+            echo
+            echo "- Source JAR: `ICQ_eng-spaces.im.jar` (read-only)"
+            echo "- Decompiler: CFR 0.152"
+            echo "- Generated: `analysis-output/ARCHIVE_INVENTORY.md`"
+            echo "- Extracted non-class resources: `analysis-output/resources/`"
+            echo "- Decompiled sources: `analysis-output/decompiled/`"
+            echo
+            echo "Inspect decompiler.log and DECOMPILATION_STATUS.txt for warnings or errors."
+          } > analysis-output/README.md
+
+      - name: Upload analysis results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: icq-jar-analysis
+          path: analysis-output/
+          if-no-files-found: error
+          retention-days: 14
