@@ -1,0 +1,96 @@
+name: Analyze legacy ICQ JAR
+
+on:
+  push:
+    paths:
+      - ".github/workflows/analyze-jar.yml"
+      - "ICQ_eng-spaces.im.jar"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Inventory and extract archive resources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib
+
+          jar = Path("ICQ_eng-spaces.im.jar")
+          out = Path("analysis-output")
+          resources = out / "resources"
+          out.mkdir(exist_ok=True)
+          resources.mkdir(parents=True, exist_ok=True)
+
+          if not jar.is_file():
+              raise SystemExit(f"JAR not found: {jar}")
+
+          lines = [
+              "# JAR archive inventory",
+              "",
+              f"- File: {jar.name}",
+              f"- Size: {jar.stat().st_size} bytes",
+              f"- SHA-256: {hashlib.sha256(jar.read_bytes()).hexdigest()}",
+              "",
+              "| Entry | Size (bytes) |",
+              "|---|---:|",
+          ]
+          classes = []
+          non_classes = []
+          with ZipFile(jar) as zf:
+              for info in sorted(zf.infolist(), key=lambda x: x.filename.lower()):
+                  if info.is_dir():
+                      continue
+                  name = info.filename
+                  lines.append(f"| `{name.replace('|', '%7C')}` | {info.file_size} |")
+                  if name.lower().endswith(".class"):
+                      classes.append(name)
+                  else:
+                      non_classes.append(name)
+                      # Extract non-class files only; never overwrite the source JAR.
+                      target = (resources / name).resolve()
+                      if resources.resolve() not in target.parents:
+                          raise SystemExit(f"Unsafe archive path: {name}")
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(zf.read(info))
+
+          lines += [
+              "",
+              "## Summary",
+              "",
+              f"- Total files: {len(classes) + len(non_classes)}",
+              f"- Class files: {len(classes)}",
+              f"- Non-class files: {len(non_classes)}",
+              "",
+              "## Class file paths",
+              "",
+          ]
+          lines += [f"- `{name}`" for name in classes]
+          lines += ["", "## Non-class resource paths", ""]
+          lines += [f"- `{name}`" for name in non_classes]
+          (out / "ARCHIVE_INVENTORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(f"Inventory complete: {len(classes)} classes, {len(non_classes)} other files")
+          PY
+
+      - name: Download CFR decompiler
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 \
+            https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar \
+            --output cfr.jar
