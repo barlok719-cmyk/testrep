@@ -1,1 +1,46 @@
-[{"name": "tabBottomRight_Selected", "file": "tabBottomRight_Selected.png", "kind": "png", "size": 75}, {"name": "Status_availoff", "file": "Status_availoff.png", "kind": "png", "size": 499}, {"name": "IconX", "file": "IconX.png", "kind": "png", "size": 328}, {"name": "icq", "file": "icq.png", "kind": "png", "size": 3440}, {"name": "emot28", "file": "emot28.png", "kind": "png", "size": 722}, {"name": "emot27", "file": "emot27.png", "kind": "png", "size": 726}, {"name": "emot26", "file": "emot26.png", "kind": "png", "size": 442}, {"name": "emot25", "file": "emot25.png", "kind": "png", "size": 301}, {"name": "emot24", "file": "emot24.png", "kind": "png", "size": 738}, {"name": "emot23", "file": "emot23.png", "kind": "png", "size": 746}, {"name": "emot22", "file": "emot22.png", "kind": "png", "size": 693}, {"name": "emot21", "file": "emot21.png", "kind": "png", "size": 725}, {"name": "emot20", "file": "emot20.png", "kind": "png", "size": 793}, {"name": "StatusBusy", "file": "StatusBusy.png", "kind": "png", "size": 743}, {"name": "IconI", "file": "IconI.png", "kind": "png", "size": 2907}, {"name": "aimStatus_unk", "file": "aimStatus_unk.png", "kind": "png", "size": 174}, {"name": "StatusAvail", "file": "StatusAvail.png", "kind": "png", "size": 657}, {"name": "StatusAway", "file": "StatusAway.png", "kind": "png", "size": 744}, {"name": "StatusUndefined", "file": "StatusUndefined.png", "kind": "png", "size": 374}, {"name": "LoginBackground", "file": "LoginBackground.png", "kind": "png", "size": 12435}, {"name": "MsgIcon", "file": "MsgIcon.png", "kind": "png", "size": 296}, {"name": "Facebook_available", "file": "Facebook_available.png", "kind": "png", "size": 621}, {"name": "Twitter_medium", "file": "Twitter_medium.png", "kind": "png", "size": 762}, {"name": "IconQuestion", "file": "IconQuestion.png", "kind": "png", "size": 2622}, {"name": "ContactSignIn", "file": "ContactSignIn.mp3", "kind": "mp3", "size": 6486}, {"name": "IncomingIM", "file": "IncomingIM.mp3", "kind": "mp3", "size": 6019}, {"name": "OutgoingIM", "file": "OutgoingIM.mp3", "kind": "mp3", "size": 5420}, {"name": "SignIn", "file": "SignIn.mp3", "kind": "mp3", "size": 18417}, {"name": "emot0", "file": "emot0.png", "kind": "png", "size": 0}, {"name": "emot1", "file": "emot1.png", "kind": "png", "size": 0}, {"name": "emot2", "file": "emot2.png", "kind": "png", "size": 0}, {"name": "emot3", "file": "emot3.png", "kind": "png", "size": 0}, {"name": "emot4", "file": "emot4.png", "kind": "png", "size": 0}, {"name": "emot5", "file": "emot5.png", "kind": "png", "size": 0}, {"name": "emot6", "file": "emot6.png", "kind": "png", "size": 0}, {"name": "emot7", "file": "emot7.png", "kind": "png", "size": 0}, {"name": "emot8", "file": "emot8.png", "kind": "png", "size": 0}, {"name": "emot9", "file": "emot9.png", "kind": "png", "size": 0}, {"name": "emot10", "file": "emot10.png", "kind": "png", "size": 0}, {"name": "emot11", "file": "emot11.png", "kind": "png", "size": 0}, {"name": "emot12", "file": "emot12.png", "kind": "png", "size": 0}, {"name": "emot13", "file": "emot13.png", "kind": "png", "size": 0}, {"name": "emot14", "file": "emot14.png", "kind": "png", "size": 0}, {"name": "emot15", "file": "emot15.png", "kind": "png", "size": 0}, {"name": "emot16", "file": "emot16.png", "kind": "png", "size": 0}, {"name": "emot17", "file": "emot17.png", "kind": "png", "size": 0}, {"name": "emot18", "file": "emot18.png", "kind": "png", "size": 0}, {"name": "emot19", "file": "emot19.png", "kind": "png", "size": 0}, {"name": "NOTE", "file": "RUN_extract_res_for_full_manifest", "kind": "info", "size": 0}]
+{
+  "source": "Themes/ICQTheme.res",
+  "extracted_by": "tools/extract_res.py",
+  "counts": { "png": 120, "mp3": 4, "total": 124 },
+  "mp3": [
+    { "name": "ContactSignIn", "file": "ContactSignIn.mp3", "size": 6486 },
+    { "name": "IncomingIM", "file": "IncomingIM.mp3", "size": 6019 },
+    { "name": "OutgoingIM", "file": "OutgoingIM.mp3", "size": 5420 },
+    { "name": "SignIn", "file": "SignIn.mp3", "size": 18417 }
+  ],
+  "emoticons": [
+    "emot0", "emot1", "emot2", "emot3", "emot4", "emot5", "emot6", "emot7", "emot8", "emot9",
+    "emot10", "emot11", "emot12", "emot13", "emot14", "emot15", "emot16", "emot17", "emot18", "emot19",
+    "emot20", "emot21", "emot22", "emot23", "emot24", "emot25", "emot26", "emot27", "emot28"
+  ],
+  "statuses": [
+    "StatusAvail", "StatusAway", "StatusBusy", "StatusNA", "StatusOff", "StatusUndefined", "Status_availoff",
+    "aimStatus_avail", "aimStatus_away", "aimStatus_off", "aimStatus_unk", "phoneStatusavail",
+    "Facebook_available", "Facebook_idle", "Facebook_medium", "Facebook_offline", "Twitter_medium", "ICQ_medium"
+  ],
+  "png_all": [
+    "BlockedUser", "Facebook_available", "Facebook_idle", "Facebook_medium", "Facebook_offline",
+    "GrayArrow", "GroupClose", "GroupOpen", "Header2", "ICQ_medium", "IconI", "IconQuestion", "IconX",
+    "IncomingCenter", "IncomingLeft", "IncomingRight", "LoginBackground", "LoginFaliure",
+    "MsgIcon", "MsgIcon2", "PhoneCont", "SMS", "SearchIcon",
+    "StatusAvail", "StatusAway", "StatusBusy", "StatusNA", "StatusOff", "StatusUndefined", "Status_availoff",
+    "Title2", "Twitter_medium", "aimStatus_avail", "aimStatus_away", "aimStatus_off", "aimStatus_unk",
+    "checBox_checked", "checBox_unchecked", "dropdown", "dropdown_press",
+    "emot0", "emot1", "emot2", "emot3", "emot4", "emot5", "emot6", "emot7", "emot8", "emot9",
+    "emot10", "emot11", "emot12", "emot13", "emot14", "emot15", "emot16", "emot17", "emot18", "emot19",
+    "emot20", "emot21", "emot22", "emot23", "emot24", "emot25", "emot26", "emot27", "emot28",
+    "flower1", "flower2", "flower3", "flower4", "flower5", "flower6", "flower7", "flower8",
+    "footer", "icq", "pencil", "phoneStatusavail", "smsBg",
+    "tabBottom", "tabBottomLeft", "tabBottomLeft_Rollover", "tabBottomLeft_Selected",
+    "tabBottomRight", "tabBottomRight_Rollover", "tabBottomRight_Selected",
+    "tabBottom_Rollover", "tabBottom_Selected",
+    "tabCenter_Rollover", "tabCenter_Selected", "tabLeftMiddle_Rollover",
+    "tabLeft_RolloverDown", "tabLeft_RolloverUp", "tabLeft_Selected",
+    "tabRightMiddle_Rollover", "tabRight_RolloverDown", "tabRight_RolloverUp", "tabRight_Selected",
+    "tabTop", "tabTopLeft", "tabTopLeft_Rollover", "tabTopLeft_Selected",
+    "tabTopRight", "tabTopRight_Rollover", "tabTopRight_Selected",
+    "tabTop_Rollover", "tabTop_Selected", "tabcenter", "tabcenterselect",
+    "tableft", "tableftselect", "tabright", "tabrightselect"
+  ],
+  "note": "Run: python3 tools/extract_res.py ICQ_eng-spaces.im.jar -o assets"
+}
