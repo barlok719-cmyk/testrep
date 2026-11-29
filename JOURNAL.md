@@ -1,31 +1,27 @@
 # Журнал проекта — ICQ Classic Mobile Remake
 
 **Дата создания журнала:** 28 ноября 2026  
-**Последнее обновление:** 29 ноября 2026 (разбор .res)
+**Последнее обновление:** 29 ноября 2026 (extract_res)
 
 ## Цель
 
-Создать современный **мобильный** ремейк клиента из `ICQ_eng-spaces.im.jar` с визуальным и функциональным паритетом (экраны, статусы, тема, звуки, навигация). Платформы: Android + iOS. Сервер и шифрование — новые.
+Создать современный **мобильный** ремейк клиента из `ICQ_eng-spaces.im.jar` с визуальным и функциональным паритетом. Платформы: Android + iOS. Сервер и шифрование — новые.
 
 ---
 
 ## Лог
 
 ### 2026-11-28 — Инициализация
-- Структура репо, Issues #1–#5, инвентаризация JAR, workflow CFR, артефакт Actions.
+- Структура репо, Issues #1–#5, инвентаризация JAR, workflow CFR.
 
-### 2026-11-29 — Глубокий анализ
-- Клиент = ICQ Java ME 2.0.11, протокол **WIM** (не OSCAR).
-- 120 PNG из ICQTheme.res, отчёт analysis/DEEP_ANALYSIS.md.
-- Каталог PNG, карта экранов, заметки по аудио.
+### 2026-11-29 — Анализ
+- WIM-протокол, DEEP_ANALYSIS, PNG catalog, UI map, audio notes.
+- Формат .res: `analysis/RES_FORMAT.md` (F1 PNG, audio u32, settings).
 
-### 2026-11-29 — Разбор формата .res
-- Общий заголовок: top_count, 0xFF, const 6, root_type, root_name.
-- **PNG:** тег `0xF1` + u32be size + данные (120 объектов).
-- **Audio:** UTF-имя + u32be size + ID3/MP3 — ContactSignIn, IncomingIM, OutgoingIM, SignIn.
-- **ICQSettings:** 15 ключей SnoogSettings + values (URL, флаги, developer key).
-- Полный список имён: emot0–emot28, статусы, табы, иконки UI.
-- Документ: `analysis/RES_FORMAT.md`.
+### 2026-11-29 — extract_res
+- Добавлен `tools/extract_res.py`.
+- Запуск на JAR: **120 PNG + 4 MP3** → `assets/theme/`, 2 PNG → `assets/theme_generic/`, settings → `assets/settings/`.
+- В репозиторий: скрипт, manifest.json, README ассетов (бинарники — через скрипт).
 
 ---
 
@@ -33,23 +29,14 @@
 
 | Область | Статус |
 |--------|--------|
-| Структура репо + журнал | Готово |
-| Инвентаризация + CFR | Готово |
-| Протокол WIM | Готово |
-| Каталог PNG / UI map / audio notes | Готово |
-| **Формат .res (бинарный)** | **Описан** |
-| Парсер .res в коде (скрипт в репо)** | Можно писать |
-| Property-tree (цвета/шрифты TLV) | Частично |
-| assets/ с именованными PNG/MP3 | Не выложены в git |
-| Код нового клиента | Не начат |
-
----
+| Формат .res | Описан |
+| Скрипт извлечения | Готово |
+| Manifest theme (124) | В git |
+| PNG/MP3 в git | Генерировать скриптом |
+| UI код клиента | Не начат |
 
 ## Следующие шаги
 
-1. Скрипт `tools/extract_res.py` → `assets/theme/` (name.png / name.mp3).
-2. Доразобрать property-tree (Button.*, Menu.*, цвета).
-3. Issues на UI-скелет Compose + подключение atlas.
-4. Закрыть/прокомментировать #1–#5 ссылками на analysis/*.
-
-Журнал — только факты.
+1. (Опционально) закоммитить бинарники theme.
+2. Property-tree / цвета.
+3. Compose UI-скелет на atlas emot* + статусы.
