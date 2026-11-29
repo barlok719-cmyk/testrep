@@ -1,7 +1,7 @@
 # Журнал проекта — ICQ Classic Mobile Remake
 
 **Дата создания журнала:** 28 ноября 2026  
-**Последнее обновление:** 29 ноября 2026 (продолжение анализа)
+**Последнее обновление:** 29 ноября 2026 (разбор .res)
 
 ## Цель
 
@@ -16,25 +16,16 @@
 
 ### 2026-11-29 — Глубокий анализ
 - Клиент = ICQ Java ME 2.0.11, протокол **WIM** (не OSCAR).
-- 120 PNG из `ICQTheme.res`, отчёт `analysis/DEEP_ANALYSIS.md`.
+- 120 PNG из ICQTheme.res, отчёт analysis/DEEP_ANALYSIS.md.
+- Каталог PNG, карта экранов, заметки по аудио.
 
-### 2026-11-29 — Продолжение анализа (каталог + UI + звук)
-
-**PNG**
-- Полная эвристическая каталогизация 120 кадров:  
-  51×16×16 (статусы/UI), 8×120×120, 4 sprite-strip’а, 1×240×320 фон, и др.
-- Документ: `analysis/PNG_CATALOG.md`.
-
-**UI**
-- Черновик карты экранов: SignIn → Contacts → Chat / Profile / Status / Search / Settings / Block.
-- Ключи статусов, табов, soft buttons, Emoticons.
-- Документ: `analysis/UI_SCREEN_MAP.md`.
-
-**Аудио**
-- В теме 4 ID3/MP3-блока + ~25 коротких MPEG-кластеров (алерты).
-- Документ: `analysis/AUDIO_NOTES.md`.
-
-Исходный JAR по-прежнему только read-only.
+### 2026-11-29 — Разбор формата .res
+- Общий заголовок: top_count, 0xFF, const 6, root_type, root_name.
+- **PNG:** тег `0xF1` + u32be size + данные (120 объектов).
+- **Audio:** UTF-имя + u32be size + ID3/MP3 — ContactSignIn, IncomingIM, OutgoingIM, SignIn.
+- **ICQSettings:** 15 ключей SnoogSettings + values (URL, флаги, developer key).
+- Полный список имён: emot0–emot28, статусы, табы, иконки UI.
+- Документ: `analysis/RES_FORMAT.md`.
 
 ---
 
@@ -45,23 +36,20 @@
 | Структура репо + журнал | Готово |
 | Инвентаризация + CFR | Готово |
 | Протокол WIM | Готово |
-| Извлечение 120 PNG | Готово |
-| Каталог PNG по размерам | Готово |
-| Карта экранов (черновик) | Готово |
-| Заметки по звукам | Готово |
-| Парсер формата `.res` (ключи→блобы) | Не готово |
-| Визуальная разметка иконок 16×16 | Не готово |
-| Чистые mp3 в assets/sounds | Не готово |
+| Каталог PNG / UI map / audio notes | Готово |
+| **Формат .res (бинарный)** | **Описан** |
+| Парсер .res в коде (скрипт в репо)** | Можно писать |
+| Property-tree (цвета/шрифты TLV) | Частично |
+| assets/ с именованными PNG/MP3 | Не выложены в git |
 | Код нового клиента | Не начат |
 
 ---
 
 ## Следующие шаги
 
-1. Парсер `.res` — связать ключи (`aimStatus_avail`, tab*, Emoticons…) с конкретными PNG/MP3.
-2. Визуально разметить atlas 16×16 и нарезать tab-strips.
-3. Выложить звуки в `assets/sounds/`.
-4. Issues: UI-скелет Compose, design tokens темы, backend-заглушка вместо WIM.
-5. Закрыть/обновить #1–#5 комментариями со ссылками на analysis/*.
+1. Скрипт `tools/extract_res.py` → `assets/theme/` (name.png / name.mp3).
+2. Доразобрать property-tree (Button.*, Menu.*, цвета).
+3. Issues на UI-скелет Compose + подключение atlas.
+4. Закрыть/прокомментировать #1–#5 ссылками на analysis/*.
 
 Журнал — только факты.
