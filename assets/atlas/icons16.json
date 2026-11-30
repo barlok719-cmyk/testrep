@@ -1,0 +1,16 @@
+{
+  "image": "icons16.png",
+  "cell": 16,
+  "columns": 7,
+  "rows": 1,
+  "count": 7,
+  "frames": {
+    "GrayArrow": {"x": 0, "y": 0, "w": 16, "h": 16, "index": 0},
+    "GroupClose": {"x": 16, "y": 0, "w": 16, "h": 16, "index": 1},
+    "GroupOpen": {"x": 32, "y": 0, "w": 16, "h": 16, "index": 2},
+    "IconX": {"x": 48, "y": 0, "w": 16, "h": 16, "index": 3},
+    "MsgIcon2": {"x": 64, "y": 0, "w": 16, "h": 16, "index": 4},
+    "PhoneCont": {"x": 80, "y": 0, "w": 16, "h": 16, "index": 5},
+    "SMS": {"x": 96, "y": 0, "w": 16, "h": 16, "index": 6}
+  }
+}

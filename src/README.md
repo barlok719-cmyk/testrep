@@ -1,17 +1,20 @@
 # Source
 
-Здесь будет исходный код нового клиента.
+Kotlin Multiplatform / Compose skeleton for the ICQ theme atlas.
 
-Планируемая структура (Kotlin Multiplatform):
 ```
-src/
-├── commonMain/
-│   ├── ui/          # Compose UI (экраны 1-в-1)
-│   ├── domain/      # бизнес-логика
-│   ├── data/        # протокол, хранилище
-│   └── resources/   # общие ресурсы
-├── androidMain/
-└── iosMain/
+src/commonMain/kotlin/icq/theme/
+  IcAtlas.kt       # AtlasFrame, SpriteAtlas, IcAtlas
+  IcStatus.kt      # presence enum
+  IcEmoticon.kt    # emot0..28
+  IcAtlasPaths.kt  # asset paths
 ```
 
-Пока пусто — ждём завершения анализа оригинала.
+Generate sprites:
+
+```bash
+python3 tools/extract_res.py ICQ_eng-spaces.im.jar -o assets
+python3 tools/build_atlas.py
+```
+
+Then copy `assets/atlas/*.png` into `composeResources/drawable` (or load from files).

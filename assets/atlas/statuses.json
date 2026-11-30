@@ -1,0 +1,27 @@
+{
+  "image": "statuses.png",
+  "cell": 16,
+  "columns": 6,
+  "rows": 3,
+  "count": 18,
+  "frames": {
+    "StatusAvail": {"x": 0, "y": 0, "w": 16, "h": 16, "index": 0},
+    "StatusAway": {"x": 16, "y": 0, "w": 16, "h": 16, "index": 1},
+    "StatusBusy": {"x": 32, "y": 0, "w": 16, "h": 16, "index": 2},
+    "StatusNA": {"x": 48, "y": 0, "w": 16, "h": 16, "index": 3},
+    "StatusOff": {"x": 64, "y": 0, "w": 16, "h": 16, "index": 4},
+    "StatusUndefined": {"x": 80, "y": 0, "w": 16, "h": 16, "index": 5},
+    "Status_availoff": {"x": 0, "y": 16, "w": 16, "h": 16, "index": 6},
+    "aimStatus_avail": {"x": 16, "y": 16, "w": 16, "h": 16, "index": 7},
+    "aimStatus_away": {"x": 32, "y": 16, "w": 16, "h": 16, "index": 8},
+    "aimStatus_off": {"x": 48, "y": 16, "w": 16, "h": 16, "index": 9},
+    "aimStatus_unk": {"x": 64, "y": 16, "w": 16, "h": 16, "index": 10},
+    "phoneStatusavail": {"x": 80, "y": 16, "w": 16, "h": 16, "index": 11},
+    "Facebook_available": {"x": 0, "y": 32, "w": 16, "h": 16, "index": 12},
+    "Facebook_idle": {"x": 16, "y": 32, "w": 16, "h": 16, "index": 13},
+    "Facebook_medium": {"x": 32, "y": 32, "w": 16, "h": 16, "index": 14},
+    "Facebook_offline": {"x": 48, "y": 32, "w": 16, "h": 16, "index": 15},
+    "Twitter_medium": {"x": 64, "y": 32, "w": 16, "h": 16, "index": 16},
+    "ICQ_medium": {"x": 80, "y": 32, "w": 16, "h": 16, "index": 17}
+  }
+}
