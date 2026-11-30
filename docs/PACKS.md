@@ -1,47 +1,31 @@
 # Смайл-пакеты ZombiQ
 
-## Подтверждённый формат: `_define.ini`
+## Реальный пак: `Smiles for ICQ.zip`
 
-Образец: `assets/packs/samples/_define.ini` (**210** смайлов).
+Лежит в **корне репозитория**. Разбор: `assets/packs/SMILES_FOR_ICQ.md`.
 
-- Одна **непустая строка = один смайл** (index = 0, 1, 2…)
-- В строке только **текстовые коды** через запятую (алиасы)
-- **Имени файла в ini нет** — картинки по порядку в папке пакета
-
-```
-O:-),O=)
-:-),:),=)
-:-(,:(,;(
-*ROFL*,*LOL*
-*DASH*, *WALL*
-```
-
-Парсер: `composeApp/src/commonMain/kotlin/icq/packs/DefineIniParser.kt`
+| | |
+|--|--|
+| Коды | `_define.ini`, 210 строк |
+| Картинки | `aa.gif` … `ib.gif` (анимация) |
+| Связь | index строки = letter-pair имя файла |
 
 ```kotlin
 val def = DefineIniParser.parse(iniText)
-def.size                    // 210
-def.indexOf(":)")           // 1
-def.entries[1].codes        // [":-)", ":)", "=)"]
-DefineIniParser.candidateImageNames(1)  // 2.gif, 2.png, …
+def.size                         // 210
+def.imageNameForIndex(1)         // "ab.gif"
+def.indexOf("*ROFL*")            // index → файл
 ```
 
-### Картинки
+## Формат `_define.ini`
 
-Индекс → файл. Типично `1.gif`…`N.gif` (1-based) или `0.gif`…  
-При загрузке перебираем `candidateImageNames`.
+- 1 строка = 1 смайл
+- коды через запятую, без имён файлов
+- образец также: `assets/packs/samples/_define.ini`
 
-### Встроенный fallback
+## Дальше
 
-`emot0…emot28` из JAR-темы, если user-pack не выбран.
-
-## Статус
-
-| Компонент | Статус |
-|-----------|--------|
-| Формат `_define.ini` | Подтверждён |
-| `DefineIniParser` | Готово |
-| Загрузка gif/png с диска | Следующий шаг |
-| Пикер + подмена в чате | Позже |
-
-Нужна папка с несколькими картинками рядом с ini — чтобы закрепить схему имён.
+1. Распаковка zip при выборе пака (или assets)
+2. Пикер 210 смайлов
+3. Подстановка кодов в тексте сообщений
+4. GIF animation (или static first frame)

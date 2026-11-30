@@ -1,11 +1,11 @@
 package icq.packs
 
 /**
- * Parser for classic smiley pack `_define.ini` (Jimm / QIP-style).
+ * Parser for `_define.ini` smiley packs.
  *
- * One smiley per non-empty line; comma-separated text codes (aliases).
- * Image is implied by line index (0-based); files usually sequential
- * (`1.gif`, `2.png`, …) — see [candidateImageNames].
+ * Confirmed with `Smiles for ICQ.zip` / Animated/:
+ * - 210 ini lines ↔ 210 files `aa.gif` … `ib.gif`
+ * - index 0 → aa.gif (base-26 letter pair)
  */
 object DefineIniParser {
 
@@ -22,9 +22,7 @@ object DefineIniParser {
 
             val index = entries.size
             entries += SmileyEntry(index = index, codes = codes)
-            codes.forEach { code ->
-                codeToIndex.putIfAbsent(code, index)
-            }
+            codes.forEach { code -> codeToIndex.putIfAbsent(code, index) }
         }
 
         return SmileyPackDefinition(
@@ -35,32 +33,32 @@ object DefineIniParser {
     }
 
     fun splitCodes(line: String): List<String> =
-        line.split(',')
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
+        line.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** index 0 → "aa.gif", 1 → "ab.gif", … */
+    fun letterPairFileName(index: Int, extension: String = "gif"): String {
+        require(index >= 0) { "index >= 0" }
+        val hi = index / 26
+        val lo = index % 26
+        require(hi < 26) { "index too large for 2-letter scheme: $index" }
+        return "${'a' + hi}${'a' + lo}.$extension"
+    }
 
     fun candidateImageNames(index: Int): List<String> {
         val n = index + 1
-        val zero = index
         return listOf(
-            "$n.gif", "$n.png", "$n.jpg",
-            "$zero.gif", "$zero.png",
-            "smile$n.gif", "smile$n.png",
-            "sm$n.gif",
+            letterPairFileName(index, "gif"),
+            letterPairFileName(index, "png"),
+            "$n.gif", "$n.png",
+            "$index.gif", "$index.png",
             String.format("%03d.gif", n),
-            String.format("%03d.png", n),
         )
     }
 }
 
-enum class SmileyPackFormat {
-    DefineIni,
-}
+enum class SmileyPackFormat { DefineIni }
 
-data class SmileyEntry(
-    val index: Int,
-    val codes: List<String>,
-)
+data class SmileyEntry(val index: Int, val codes: List<String>)
 
 data class SmileyPackDefinition(
     val format: SmileyPackFormat,
@@ -68,10 +66,10 @@ data class SmileyPackDefinition(
     val codeToIndex: Map<String, Int>,
 ) {
     val size: Int get() = entries.size
-
     fun indexOf(code: String): Int? = codeToIndex[code]
-
     val codesLongestFirst: List<String> by lazy {
         codeToIndex.keys.sortedByDescending { it.length }
     }
+    fun imageNameForIndex(index: Int): String =
+        DefineIniParser.letterPairFileName(index)
 }

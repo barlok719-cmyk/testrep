@@ -4,26 +4,23 @@
 
 ## Цель
 
-**ZombiQ** — Android + iOS, функции и кастом старого ICQ/Jimm 1-в-1, пакеты смайлов с `_define.ini`, новый сервер/крипто.
+**ZombiQ** — Android + iOS, функции старого клиента 1-в-1, пакеты смайлов (`_define.ini`), новый сервер/крипто.
 
 ---
 
 ## Лог
 
-### 2026-11-30 — Формат пакета `_define.ini`
+### 2026-11-30 — Архив `Smiles for ICQ.zip`
 
-- Получен образец пользователя: **210** строк кодов.
-- Формат: 1 строка = 1 смайл, алиасы через запятую, **без имён файлов**.
-- Образец: `assets/packs/samples/_define.ini`.
-- Код: `DefineIniParser` + `SmileyPackDefinition` + unit test.
-- Документ: `docs/PACKS.md`.
-- Следующее: сопоставить index → `1.gif`/`2.png`… когда будет папка с картинками.
+- Пользователь загрузил zip (~1.8 MB) в корень репо.
+- Содержимое: `Animated/_define.ini` + **210** gif (`aa.gif`…`ib.gif`).
+- Сопоставление **210/210**: index `i` → letter-pair base-26 от `aa`.
+- Обновлён `DefineIniParser` (`letterPairFileName`, `imageNameForIndex`).
+- Документы: `assets/packs/SMILES_FOR_ICQ.md`, `docs/PACKS.md`.
 
-### 2026-11-30 — ZombiQ branding, PNG atlas rendering, KMP
+### Ранее
 
-### 2026-11-29 — JAR / WIM / .res / extract_res
-
-### 2026-11-28 — Init
+- ZombiQ branding, atlas, KMP, PNG crop, анализ JAR/WIM/.res
 
 ---
 
@@ -31,8 +28,8 @@
 
 | Область | Статус |
 |--------|--------|
-| Имя ZombiQ + требования 1-в-1 | OK |
-| Парсер `_define.ini` | OK |
-| Загрузка картинок пака | Нужны файлы изображений |
-| UI Contacts/Chat | Нет |
-| Backend | Нет |
+| Пакет Smiles for ICQ (структура) | Разобран |
+| Парсер ini + имена файлов | Готово |
+| Runtime загрузка + пикер UI | Нет |
+| GIF-анимация в Compose | Нет |
+| Contacts / Chat / backend | Нет |
