@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import icq.ui.AtlasGalleryScreen
+import icq.ui.PackPreviewScreen
 import icq.ui.Screen
 import icq.ui.SignInScreen
 
@@ -33,10 +34,14 @@ fun IcApp() {
         Surface(modifier = Modifier.fillMaxSize()) {
             when (screen) {
                 Screen.SignIn -> SignInScreen(
-                    onContinue = { screen = Screen.AtlasGallery },
+                    onContinue = { screen = Screen.PackPreview },
                     onOpenAtlas = { screen = Screen.AtlasGallery },
+                    onOpenPack = { screen = Screen.PackPreview },
                 )
                 Screen.AtlasGallery -> AtlasGalleryScreen(
+                    onBack = { screen = Screen.SignIn },
+                )
+                Screen.PackPreview -> PackPreviewScreen(
                     onBack = { screen = Screen.SignIn },
                 )
             }

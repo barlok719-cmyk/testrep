@@ -1,31 +1,21 @@
 # Смайл-пакеты ZombiQ
 
-## Реальный пак: `Smiles for ICQ.zip`
+## Пак: Smiles for ICQ
 
-Лежит в **корне репозитория**. Разбор: `assets/packs/SMILES_FOR_ICQ.md`.
+- Архив: `Smiles for ICQ.zip`
+- Распаковка: `python3 tools/unpack_smiles_pack.py` → `assets/packs/icq_animated/`
+- 210 gif (`aa`…`ib`) + `_define.ini` + `catalog.json`
+- Preview atlas: `python3 tools/build_pack_preview_atlas.py`
 
-| | |
-|--|--|
-| Коды | `_define.ini`, 210 строк |
-| Картинки | `aa.gif` … `ib.gif` (анимация) |
-| Связь | index строки = letter-pair имя файла |
+## Код
 
-```kotlin
-val def = DefineIniParser.parse(iniText)
-def.size                         // 210
-def.imageNameForIndex(1)         // "ab.gif"
-def.indexOf("*ROFL*")            // index → файл
-```
+| Файл | Роль |
+|------|------|
+| `DefineIniParser` | разбор ini |
+| `PackIcqAnimated` | 210 entries + координаты атласа |
+| `PackSmileySprite` | кадр из preview atlas |
+| `PackPreviewScreen` | сетка всех смайлов |
 
-## Формат `_define.ini`
+SignIn → «Smiley pack (210)».
 
-- 1 строка = 1 смайл
-- коды через запятую, без имён файлов
-- образец также: `assets/packs/samples/_define.ini`
-
-## Дальше
-
-1. Распаковка zip при выборе пака (или assets)
-2. Пикер 210 смайлов
-3. Подстановка кодов в тексте сообщений
-4. GIF animation (или static first frame)
+Анимация GIF в чате — ещё не сделана (сейчас first frame).

@@ -4,32 +4,20 @@
 
 ## Цель
 
-**ZombiQ** — Android + iOS, функции старого клиента 1-в-1, пакеты смайлов (`_define.ini`), новый сервер/крипто.
-
----
+**ZombiQ** — Android + iOS, функции старого клиента 1-в-1, пакеты смайлов, новый сервер/крипто.
 
 ## Лог
 
-### 2026-11-30 — Архив `Smiles for ICQ.zip`
+### 2026-11-30 — Распаковка пака + Pack Preview
 
-- Пользователь загрузил zip (~1.8 MB) в корень репо.
-- Содержимое: `Animated/_define.ini` + **210** gif (`aa.gif`…`ib.gif`).
-- Сопоставление **210/210**: index `i` → letter-pair base-26 от `aa`.
-- Обновлён `DefineIniParser` (`letterPairFileName`, `imageNameForIndex`).
-- Документы: `assets/packs/SMILES_FOR_ICQ.md`, `docs/PACKS.md`.
+- `unpack_smiles_pack.py` → 210 gif + catalog.json
+- `build_pack_preview_atlas.py` → first-frame atlas
+- `PackIcqAnimated`, `PackPreviewScreen`, кнопка на SignIn
 
-### Ранее
-
-- ZombiQ branding, atlas, KMP, PNG crop, анализ JAR/WIM/.res
-
----
+### Ранее: mapping aa.gif, KMP, theme atlas, JAR analysis
 
 ## Статус
 
-| Область | Статус |
-|--------|--------|
-| Пакет Smiles for ICQ (структура) | Разобран |
-| Парсер ini + имена файлов | Готово |
-| Runtime загрузка + пикер UI | Нет |
-| GIF-анимация в Compose | Нет |
-| Contacts / Chat / backend | Нет |
+| Пак unpack + preview UI | OK |
+| GIF animation | Нет |
+| Contacts / backend | Нет |
