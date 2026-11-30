@@ -4,67 +4,35 @@
 
 ## Цель
 
-**ZombiQ** — мобильный клиент (Android + iOS) с **полным функциональным и визуальным паритетом** старого ICQ/Jimm-клиента (`ICQ_eng-spaces.im.jar` + привычный кастом):
-
-- функции старого клиента 1-в-1;
-- **замена тем и смайл-пакетов** (в т.ч. паки ~200 смайлов с **`.ini`**);
-- сервер и шифры — новые.
+**ZombiQ** — Android + iOS, функции и кастом старого ICQ/Jimm 1-в-1, пакеты смайлов с `_define.ini`, новый сервер/крипто.
 
 ---
 
 ## Лог
 
-### 2026-11-30 — Продуктовые требования и имя
+### 2026-11-30 — Формат пакета `_define.ini`
 
-- Официальное имя клиента: **ZombiQ**.
-- Зафиксировано: не «урезанный мессенджер», а повтор функций старого клиента.
-- Обязательна подмена смайлов/тем; пользовательские пакеты с ini — first-class.
-- Документы: README, `docs/PROJECT.md`, `docs/PACKS.md`.
+- Получен образец пользователя: **210** строк кодов.
+- Формат: 1 строка = 1 смайл, алиасы через запятую, **без имён файлов**.
+- Образец: `assets/packs/samples/_define.ini`.
+- Код: `DefineIniParser` + `SmileyPackDefinition` + unit test.
+- Документ: `docs/PACKS.md`.
+- Следующее: сопоставить index → `1.gif`/`2.png`… когда будет папка с картинками.
 
-### 2026-11-30 — Отрисовка PNG-кадров атласа
+### 2026-11-30 — ZombiQ branding, PNG atlas rendering, KMP
 
-- `AtlasSprite` / `EmoticonSprite` / `StatusSprite`, `FilterQuality.None`.
-- Gallery + превью на SignIn.
-- `compose.resources` → `icq.resources`.
+### 2026-11-29 — JAR / WIM / .res / extract_res
 
-### 2026-11-30 — KMP + atlas
-
-- Модуль `:composeApp`, Android/iOS entry points.
-- `extract_res` / `build_atlas` / `sync_compose_resources`.
-
-### 2026-11-29 — Анализ JAR, WIM, формат .res
-
-- ICQ Java ME 2.0.11, WIM API; 120 PNG, emot0–28, 4 MP3.
-- `analysis/RES_FORMAT.md`, `DEEP_ANALYSIS.md`.
-
-### 2026-11-28 — Инициализация репо, Issues, CFR workflow
+### 2026-11-28 — Init
 
 ---
 
-## Текущий статус
+## Статус
 
 | Область | Статус |
 |--------|--------|
-| Имя ZombiQ | Зафиксировано |
-| Требование 1-в-1 + ini-паки | Зафиксировано в docs |
-| Анализ / atlas / KMP / crop спрайтов | Готово |
-| Парсер user `.ini` пакетов | **Не начат** (нужен образец пака) |
-| Contacts / Chat / оболочки | Нет |
+| Имя ZombiQ + требования 1-в-1 | OK |
+| Парсер `_define.ini` | OK |
+| Загрузка картинок пака | Нужны файлы изображений |
+| UI Contacts/Chat | Нет |
 | Backend | Нет |
-
----
-
-## Следующие шаги
-
-1. Получить образец пакета смайлов (ini + картинки) → `PackIniParser`.
-2. Contacts + StatusSprite.
-3. Пикер смайлов из активного пакета.
-4. Сборка на устройстве.
-
-## Команды
-
-```bash
-python3 tools/extract_res.py ICQ_eng-spaces.im.jar -o assets
-python3 tools/build_atlas.py && python3 tools/sync_compose_resources.py
-./gradlew :composeApp:installDebug
-```
