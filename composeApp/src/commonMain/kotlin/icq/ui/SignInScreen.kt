@@ -37,6 +37,7 @@ import icq.theme.StatusSprite
 fun SignInScreen(
     onContinue: () -> Unit,
     onOpenAtlas: () -> Unit,
+    onOpenPack: () -> Unit = {},
 ) {
     var uin by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -72,7 +73,6 @@ fun SignInScreen(
                 StatusSprite(IcStatus.Busy, size = 16.dp)
             }
             Spacer(modifier = Modifier.height(24.dp))
-
             OutlinedTextField(
                 value = uin,
                 onValueChange = { uin = it },
@@ -92,7 +92,6 @@ fun SignInScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(24.dp))
-
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth(),
@@ -100,12 +99,15 @@ fun SignInScreen(
             ) {
                 Text("Sign In (demo)")
             }
+            TextButton(onClick = onOpenPack) {
+                Text("Smiley pack (210)")
+            }
             TextButton(onClick = onOpenAtlas) {
-                Text("Preview theme atlas")
+                Text("Theme atlas")
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Packs & themes: coming — server stub",
+                text = "Pack: Smiles for ICQ · server stub",
                 fontSize = 12.sp,
                 color = Color(0xFF6B7C8A),
             )
