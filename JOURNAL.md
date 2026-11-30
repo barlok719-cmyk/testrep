@@ -1,28 +1,27 @@
 # Журнал проекта — ICQ Classic Mobile Remake
 
-**Последнее обновление:** 30 ноября 2026 (Compose atlas)
+**Последнее обновление:** 30 ноября 2026 (KMP integration)
 
 ## Цель
 
-Мобильный ремейк ICQ_eng-spaces.im.jar, UI 1-в-1, современный backend.
+Мобильный ремейк ICQ_eng-spaces.im.jar (Android + iOS), UI 1-в-1, новый backend.
 
 ## Лог
 
 ### 2026-11-28 — Инициализация
-Структура, Issues, CFR workflow.
-
-### 2026-11-29 — Анализ и extract_res
-WIM, RES_FORMAT, extract_res.py, theme resources.
-
-### 2026-11-30 — Compose atlas
-- `tools/build_atlas.py` — sprite sheets (Pillow).
-- `assets/atlas/`: emoticons (29), statuses (18), icons16 + JSON frames.
-- Kotlin: `src/commonMain/kotlin/icq/theme/` — IcAtlas, IcStatus, IcEmoticon, IcAtlasPaths.
+### 2026-11-29 — Анализ, .res, extract_res
+### 2026-11-30 — Atlas + Kotlin Multiplatform
+- Модуль `:composeApp` (CMP 1.7.3, Kotlin 2.1.10)
+- Android MainActivity + iOS MainViewController
+- SignInScreen, AtlasGalleryScreen, theme API
+- tools/sync_compose_resources.py, docs/KMP.md
 
 ## Команды
 
 ```bash
 python3 tools/extract_res.py ICQ_eng-spaces.im.jar -o assets
-pip install Pillow
 python3 tools/build_atlas.py
+python3 tools/sync_compose_resources.py
+gradle wrapper --gradle-version 8.11.1
+./gradlew :composeApp:assembleDebug
 ```
