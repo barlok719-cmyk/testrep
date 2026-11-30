@@ -54,13 +54,13 @@ fun SignInScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "ICQ",
+                text = "ZombiQ",
                 fontSize = 42.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF7EB5E6),
             )
             Text(
-                text = "Classic Remake",
+                text = "Classic ICQ spirit",
                 fontSize = 14.sp,
                 color = Color(0xFF8BA3B8),
             )
@@ -105,7 +105,7 @@ fun SignInScreen(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Server & crypto: stub — UI first",
+                text = "Packs & themes: coming — server stub",
                 fontSize = 12.sp,
                 color = Color(0xFF6B7C8A),
             )
