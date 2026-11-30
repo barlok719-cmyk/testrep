@@ -72,3 +72,8 @@ android {
         }
     }
 }
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "icq.resources"
+}

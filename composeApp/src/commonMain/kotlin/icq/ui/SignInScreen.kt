@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +29,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.theme.EmoticonSprite
+import icq.theme.IcStatus
+import icq.theme.StatusSprite
 
 @Composable
 fun SignInScreen(
@@ -60,7 +64,15 @@ fun SignInScreen(
                 fontSize = 14.sp,
                 color = Color(0xFF8BA3B8),
             )
-            Spacer(Modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0, 1, 2, 3, 4).forEach { EmoticonSprite(index = it, size = 20.dp) }
+                StatusSprite(IcStatus.Available, size = 16.dp)
+                StatusSprite(IcStatus.Away, size = 16.dp)
+                StatusSprite(IcStatus.Busy, size = 16.dp)
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+
             OutlinedTextField(
                 value = uin,
                 onValueChange = { uin = it },
@@ -69,7 +81,7 @@ fun SignInScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
@@ -80,6 +92,7 @@ fun SignInScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(24.dp))
+
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth(),
