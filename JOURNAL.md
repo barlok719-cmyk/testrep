@@ -1,42 +1,28 @@
 # Журнал проекта — ICQ Classic Mobile Remake
 
-**Дата создания журнала:** 28 ноября 2026  
-**Последнее обновление:** 29 ноября 2026 (extract_res)
+**Последнее обновление:** 30 ноября 2026 (Compose atlas)
 
 ## Цель
 
-Создать современный **мобильный** ремейк клиента из `ICQ_eng-spaces.im.jar` с визуальным и функциональным паритетом. Платформы: Android + iOS. Сервер и шифрование — новые.
-
----
+Мобильный ремейк ICQ_eng-spaces.im.jar, UI 1-в-1, современный backend.
 
 ## Лог
 
 ### 2026-11-28 — Инициализация
-- Структура репо, Issues #1–#5, инвентаризация JAR, workflow CFR.
+Структура, Issues, CFR workflow.
 
-### 2026-11-29 — Анализ
-- WIM-протокол, DEEP_ANALYSIS, PNG catalog, UI map, audio notes.
-- Формат .res: `analysis/RES_FORMAT.md` (F1 PNG, audio u32, settings).
+### 2026-11-29 — Анализ и extract_res
+WIM, RES_FORMAT, extract_res.py, theme resources.
 
-### 2026-11-29 — extract_res
-- Добавлен `tools/extract_res.py`.
-- Запуск на JAR: **120 PNG + 4 MP3** → `assets/theme/`, 2 PNG → `assets/theme_generic/`, settings → `assets/settings/`.
-- В репозиторий: скрипт, manifest.json, README ассетов (бинарники — через скрипт).
+### 2026-11-30 — Compose atlas
+- `tools/build_atlas.py` — sprite sheets (Pillow).
+- `assets/atlas/`: emoticons (29), statuses (18), icons16 + JSON frames.
+- Kotlin: `src/commonMain/kotlin/icq/theme/` — IcAtlas, IcStatus, IcEmoticon, IcAtlasPaths.
 
----
+## Команды
 
-## Текущий статус
-
-| Область | Статус |
-|--------|--------|
-| Формат .res | Описан |
-| Скрипт извлечения | Готово |
-| Manifest theme (124) | В git |
-| PNG/MP3 в git | Генерировать скриптом |
-| UI код клиента | Не начат |
-
-## Следующие шаги
-
-1. (Опционально) закоммитить бинарники theme.
-2. Property-tree / цвета.
-3. Compose UI-скелет на atlas emot* + статусы.
+```bash
+python3 tools/extract_res.py ICQ_eng-spaces.im.jar -o assets
+pip install Pillow
+python3 tools/build_atlas.py
+```

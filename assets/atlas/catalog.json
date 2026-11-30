@@ -1,0 +1,23 @@
+{
+  "atlases": {
+    "emoticons": "emoticons.png",
+    "statuses": "statuses.png",
+    "icons16": "icons16.png"
+  },
+  "sounds": {
+    "signIn": "SignIn.mp3",
+    "contactSignIn": "ContactSignIn.mp3",
+    "incomingIM": "IncomingIM.mp3",
+    "outgoingIM": "OutgoingIM.mp3"
+  },
+  "standalone": {
+    "loginBackground": "LoginBackground.png",
+    "loginFailure": "LoginFaliure.png",
+    "appIcon": "icq.png",
+    "msgIcon": "MsgIcon.png",
+    "searchIcon": "SearchIcon.png",
+    "iconI": "IconI.png",
+    "iconQuestion": "IconQuestion.png",
+    "header": "Header2.png"
+  }
+}
