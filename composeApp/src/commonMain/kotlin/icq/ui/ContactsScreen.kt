@@ -176,7 +176,7 @@ private fun ContactRow(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusSprite(status = contact.status, size = 16.dp)
+        StatusSprite(status = contact.status, size = 20.dp)
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
