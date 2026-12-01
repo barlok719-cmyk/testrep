@@ -9,15 +9,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,10 +34,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.chat.ChatMessage
 import icq.contacts.Contact
 import icq.theme.StatusSprite
-
-private data class DemoMsg(val incoming: Boolean, val text: String)
 
 @Composable
 fun ChatScreen(
@@ -40,13 +44,30 @@ fun ChatScreen(
     onBack: () -> Unit,
 ) {
     var input by remember { mutableStateOf("") }
+    var showPicker by remember { mutableStateOf(false) }
+    var nextId by remember { mutableLongStateOf(100L) }
     val messages = remember(contact.id) {
-        listOf(
-            DemoMsg(true, "hey, you there?"),
-            DemoMsg(false, "yeah, testing ZombiQ"),
-            DemoMsg(true, "looks like old ICQ :)"),
-            DemoMsg(false, "Contacts + status icons first"),
+        mutableStateListOf(
+            ChatMessage(1, true, "hey, you there?"),
+            ChatMessage(2, false, "yeah, testing ZombiQ :-)"),
+            ChatMessage(3, true, "looks like old ICQ *ROFL*"),
+            ChatMessage(4, false, "Contacts + smileys *OK*"),
         )
+    }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+
+    fun send() {
+        val t = input.trim()
+        if (t.isEmpty()) return
+        messages.add(ChatMessage(nextId++, incoming = false, text = t))
+        input = ""
+        showPicker = false
     }
 
     Column(
@@ -82,25 +103,36 @@ fun ChatScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(messages) { msg ->
+            items(messages, key = { it.id }) { msg ->
                 val align = if (msg.incoming) Alignment.CenterStart else Alignment.CenterEnd
                 val bg = if (msg.incoming) Color(0xFF1A3050) else Color(0xFF2A4A6A)
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = align) {
-                    Text(
-                        text = msg.text,
-                        color = Color.White,
-                        fontSize = 14.sp,
+                    Box(
                         modifier = Modifier
                             .background(bg, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    ) {
+                        MessageContent(text = msg.text)
+                    }
                 }
+            }
+        }
+
+        if (showPicker) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 200.dp)
+                    .background(Color(0xFF121E2E)),
+            ) {
+                SmileyPicker(onPick = { code -> input += code })
             }
         }
 
@@ -111,6 +143,9 @@ fun ChatScreen(
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TextButton(onClick = { showPicker = !showPicker }) {
+                Text(if (showPicker) "▼" else "☺", color = Color(0xFF7EB5E6), fontSize = 18.sp)
+            }
             BasicTextField(
                 value = input,
                 onValueChange = { input = it },
@@ -128,7 +163,7 @@ fun ChatScreen(
                     inner()
                 },
             )
-            TextButton(onClick = { /* demo */ }) {
+            TextButton(onClick = { send() }) {
                 Text("Send", color = Color(0xFF7EB5E6))
             }
         }
