@@ -60,18 +60,15 @@ jobs:
           fi
           ls -la composeApp/src/commonMain/composeResources/drawable/
 
-      - name: Gradle Wrapper
-        run: |
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.11.1
-            chmod +x gradlew
-          fi
-
-      - name: Setup Gradle
+      # Runners ship Gradle 9.x; `gradle wrapper` inside this AGP 8.7 project fails.
+      # Pin 8.11.1 and call `gradle` from the action (no ./gradlew required).
+      - name: Setup Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
 
       - name: Assemble debug APK
-        run: ./gradlew :composeApp:assembleDebug --stacktrace
+        run: gradle :composeApp:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
