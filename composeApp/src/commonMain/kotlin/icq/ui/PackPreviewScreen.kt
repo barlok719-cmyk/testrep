@@ -67,7 +67,7 @@ fun PackPreviewScreen(onBack: () -> Unit) {
                         PackSmileySprite(
                             atlas = atlas,
                             entry = entry,
-                            size = 36.dp,
+                            size = 44.dp,
                             modifier = Modifier.border(1.dp, Color(0x33445566)),
                         )
                         Text(
