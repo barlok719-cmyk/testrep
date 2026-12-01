@@ -85,7 +85,7 @@ fun ChatScreen(
             TextButton(onClick = onBack) {
                 Text("←", color = Color(0xFF7EB5E6), fontSize = 18.sp)
             }
-            StatusSprite(status = contact.status, size = 14.dp)
+            StatusSprite(status = contact.status, size = 18.dp)
             Spacer(modifier = Modifier.padding(4.dp))
             Column {
                 Text(
