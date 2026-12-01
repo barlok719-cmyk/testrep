@@ -17,7 +17,10 @@ import androidx.compose.ui.graphics.Color
 import icq.ads.AdBanner
 import icq.ads.AdPlacement
 import icq.ads.AdsLocator
+import icq.contacts.Contact
 import icq.ui.AtlasGalleryScreen
+import icq.ui.ChatScreen
+import icq.ui.ContactsScreen
 import icq.ui.PackPreviewScreen
 import icq.ui.Screen
 import icq.ui.SignInScreen
@@ -35,6 +38,7 @@ private val IcColorScheme = darkColorScheme(
 @Composable
 fun IcApp() {
     var screen by remember { mutableStateOf(Screen.SignIn) }
+    var chatContact by remember { mutableStateOf<Contact?>(null) }
     val ads = remember { AdsLocator.manager }
 
     LaunchedEffect(Unit) {
@@ -43,19 +47,39 @@ fun IcApp() {
 
     MaterialTheme(colorScheme = IcColorScheme) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            Column(Modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 Column(modifier = Modifier.weight(1f).fillMaxSize()) {
                     when (screen) {
                         Screen.SignIn -> SignInScreen(
-                            onContinue = { screen = Screen.PackPreview },
+                            onContinue = { screen = Screen.Contacts },
                             onOpenAtlas = { screen = Screen.AtlasGallery },
                             onOpenPack = { screen = Screen.PackPreview },
                         )
+                        Screen.Contacts -> ContactsScreen(
+                            onOpenChat = { c ->
+                                chatContact = c
+                                screen = Screen.Chat
+                            },
+                            onOpenPack = { screen = Screen.PackPreview },
+                            onOpenAtlas = { screen = Screen.AtlasGallery },
+                            onSignOut = { screen = Screen.SignIn },
+                        )
+                        Screen.Chat -> {
+                            val c = chatContact
+                            if (c == null) {
+                                screen = Screen.Contacts
+                            } else {
+                                ChatScreen(
+                                    contact = c,
+                                    onBack = { screen = Screen.Contacts },
+                                )
+                            }
+                        }
                         Screen.AtlasGallery -> AtlasGalleryScreen(
-                            onBack = { screen = Screen.SignIn },
+                            onBack = { screen = Screen.Contacts },
                         )
                         Screen.PackPreview -> PackPreviewScreen(
-                            onBack = { screen = Screen.SignIn },
+                            onBack = { screen = Screen.Contacts },
                         )
                     }
                 }
