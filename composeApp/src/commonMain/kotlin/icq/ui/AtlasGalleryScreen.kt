@@ -63,7 +63,7 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         EmoticonSprite(
                             index = emot.index,
-                            size = 32.dp,
+                            size = 40.dp,
                             modifier = Modifier.border(1.dp, Color(0x33445566)),
                         )
                         Text(emot.resourceName, fontSize = 9.sp)
@@ -78,7 +78,7 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
             ) {
                 IcStatus.entries.forEach { st ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        StatusSprite(status = st, size = 28.dp)
+                        StatusSprite(status = st, size = 36.dp)
                         Text(st.name, fontSize = 9.sp)
                     }
                 }
@@ -95,7 +95,7 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
                         AtlasSprite(
                             atlas = iconsAtlas,
                             frame = frame,
-                            size = 28.dp,
+                            size = 36.dp,
                         )
                         Text(name, fontSize = 9.sp)
                     }
