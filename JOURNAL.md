@@ -1,23 +1,32 @@
 # Журнал проекта — ZombiQ
 
-**Последнее обновление:** 30 ноября 2026
+**Последнее обновление:** 1 декабря 2026
 
 ## Цель
 
-**ZombiQ** — Android + iOS, функции старого клиента 1-в-1, пакеты смайлов, новый сервер/крипто.
+**ZombiQ** — Android + iOS, паритет классического ICQ, пакеты смайлов, новый backend. Подготовка к удалённо управляемой рекламе (Яндекс) без SDK на ранней стадии.
 
 ## Лог
 
-### 2026-11-30 — Распаковка пака + Pack Preview
+### 2026-12-01 — Подготовка к рекламе (Яндекс, без SDK)
 
-- `unpack_smiles_pack.py` → 210 gif + catalog.json
-- `build_pack_preview_atlas.py` → first-frame atlas
-- `PackIcqAnimated`, `PackPreviewScreen`, кнопка на SignIn
+- Пакет `icq.ads`: AdsConfig, AdsManager, AdsConfigProvider, AdsProvider, AdBanner, AdsLocator.
+- Дефолт `ads_enabled: false` — нет пустой полосы (`AdBanner` early return).
+- `assets/config/ads.json`, `docs/ADS.md`.
+- Тесты `AdsManagerTest` (вкл/выкл, чат, JSON, TTL, last-good).
+- `IcApp`: слот снизу; при выкл. конфиге высота 0.
+- Yandex Mobile Ads SDK **не** подключался.
 
-### Ранее: mapping aa.gif, KMP, theme atlas, JAR analysis
+### 2026-11-30 — Пак Smiles for ICQ, PackPreview, KMP, atlas
 
-## Статус
+### 2026-11-29 — JAR / .res / extract_res
 
-| Пак unpack + preview UI | OK |
-| GIF animation | Нет |
-| Contacts / backend | Нет |
+### 2026-11-28 — Init
+
+## Команды
+
+```bash
+# тесты (после gradle wrapper)
+./gradlew :composeApp:testDebugUnitTest
+# или commonTest когда настроен
+```
