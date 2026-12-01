@@ -21,7 +21,7 @@ fun PackSmileySprite(
 ) {
     val cell = PackIcqAnimated.ATLAS_CELL
     Canvas(modifier = modifier.size(size)) {
-        val dst = size.width.roundToInt().coerceAtLeast(1)
+        val dst = this.size.width.roundToInt().coerceAtLeast(1)
         drawImage(
             image = atlas,
             srcOffset = IntOffset(entry.atlasX, entry.atlasY),
