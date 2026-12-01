@@ -67,10 +67,10 @@ fun SignInScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0, 1, 2, 3, 4).forEach { EmoticonSprite(index = it, size = 20.dp) }
-                StatusSprite(IcStatus.Available, size = 16.dp)
-                StatusSprite(IcStatus.Away, size = 16.dp)
-                StatusSprite(IcStatus.Busy, size = 16.dp)
+                listOf(0, 1, 2, 3, 4).forEach { EmoticonSprite(index = it, size = 24.dp) }
+                StatusSprite(IcStatus.Available, size = 20.dp)
+                StatusSprite(IcStatus.Away, size = 20.dp)
+                StatusSprite(IcStatus.Busy, size = 20.dp)
             }
             Spacer(modifier = Modifier.height(24.dp))
             OutlinedTextField(
