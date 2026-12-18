@@ -45,6 +45,7 @@ fun ContactsScreen(
     onOpenPack: () -> Unit,
     onOpenAtlas: () -> Unit,
     onSignOut: () -> Unit,
+    onOpenLog: () -> Unit = {},
 ) {
     val expanded = remember {
         mutableStateMapOf<String, Boolean>().apply {
@@ -118,6 +119,9 @@ fun ContactsScreen(
             TextButton(onClick = onOpenAtlas) {
                 Text("Theme", color = Accent, fontSize = 12.sp)
             }
+            TextButton(onClick = onOpenLog) {
+                Text("Log", color = Accent, fontSize = 12.sp)
+            }
             TextButton(onClick = onSignOut) {
                 Text("Sign out", color = Muted, fontSize = 12.sp)
             }
@@ -176,7 +180,7 @@ private fun ContactRow(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusSprite(status = contact.status, size = 20.dp)
+        StatusSprite(status = contact.status, size = 16.dp)
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
