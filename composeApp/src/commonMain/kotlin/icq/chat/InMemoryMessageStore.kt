@@ -19,6 +19,18 @@ class InMemoryMessageStore : MessageStore {
     fun observable(contactId: String): SnapshotStateList<ChatMessage> =
         thread(contactId)
 
+    fun exportAll(): Map<String, List<ChatMessage>> =
+        threads.mapValues { (_, list) -> list.toList() }
+
+    fun replaceThread(contactId: String, messages: List<ChatMessage>) {
+        val list = thread(contactId)
+        list.clear()
+        messages.forEach { list.add(it.copy(contactId = contactId)) }
+        messages.maxOfOrNull { it.id }?.let { max ->
+            if (max >= nextId) nextId = max + 1
+        }
+    }
+
     override fun sendOutgoing(contactId: String, text: String): ChatMessage? {
         val body = text.trim()
         if (body.isEmpty()) {

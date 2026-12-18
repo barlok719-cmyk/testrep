@@ -10,25 +10,22 @@
 
 ## Лог
 
-### 2026-12-18 — Локальный лог ошибок (AppLog)
+### 2026-12-18 — История чата на диск (шаг 1)
 
-**Зачем:** при проверке видно, *где* и *с каким кодом* сломалось (пример: `[502] Сервер недоступен`).
+**Зачем:** сообщения переживают закрытие приложения.
 
 **Как:**
-- `icq.log`: `AppLogger`, `LogEntry`, `InMemoryAppLogger`, `LogLocator`
-- Формат: `Error · Where [code]: message | detail`
-- Экран **Log** из Contacts
-- Пишут: старт приложения, MessageStore, AdsManager
-- Тесты: `AppLoggerTest`
+- `MessagePersistence` / `MessageJsonCodec`
+- `PersistentMessageStore` (RAM + flush)
+- `AndroidFileMessagePersistence` → `filesDir/chat_history.json`
+- `MainActivity` → `ChatLocator.install(...)`
+- Логи: `CHAT_LOAD_*`, `CHAT_SAVE_*`, `CHAT_DISK_READY`
 
-**Не сделано:** Crashlytics, отправка на сервер, файл на диск.
+**Проверка:** написать → убить приложение → открыть снова → история на месте. Экран Log: коды SAVE/LOAD.
 
-### 2026-12-18 — Локальная история чата (MessageStore)
+### 2026-12-18 — AppLog + MessageStore (RAM)
 
-- `MessageStore` / `InMemoryMessageStore` / `ChatLocator`
-- История живёт, пока процесс приложения не убит
-
-### 2026-12-01 — Реклама (архитектура без SDK)
+### 2026-12-01 — Ads architecture
 
 ### Ранее
 
@@ -36,11 +33,10 @@ JAR, atlas, packs, contacts, chat UI
 
 ---
 
-## Статус
+## Очередь
 
-| Область | Статус |
-|--------|--------|
-| Лог на устройстве | Есть экран Log |
-| История чата в RAM | Есть |
-| История на диск | Нет |
-| Сеть | Нет |
+1. ~~История на диск~~
+2. Настройки / свой статус
+3. Стабильный CI/APK
+4. Mock-сеть
+5. GIF / реклама
