@@ -10,34 +10,29 @@
 
 ## Лог
 
+### 2026-12-18 — Локальный лог ошибок (AppLog)
+
+**Зачем:** при проверке видно, *где* и *с каким кодом* сломалось (пример: `[502] Сервер недоступен`).
+
+**Как:**
+- `icq.log`: `AppLogger`, `LogEntry`, `InMemoryAppLogger`, `LogLocator`
+- Формат: `Error · Where [code]: message | detail`
+- Экран **Log** из Contacts
+- Пишут: старт приложения, MessageStore, AdsManager
+- Тесты: `AppLoggerTest`
+
+**Не сделано:** Crashlytics, отправка на сервер, файл на диск.
+
 ### 2026-12-18 — Локальная история чата (MessageStore)
 
-**Зачем:** сообщения не пропадают при выходе из чата и возврате к контакту.
+- `MessageStore` / `InMemoryMessageStore` / `ChatLocator`
+- История живёт, пока процесс приложения не убит
 
-**Как (отдельные файлы, без ломки UI):**
-- `MessageStore` — интерфейс: `messages`, `sendOutgoing`, `ensureSeed`
-- `InMemoryMessageStore` — реализация в памяти процесса (Compose `SnapshotStateList`)
-- `ChatLocator` — одна точка доступа к стору (как AdsLocator)
-- `ChatScreen` — читает/пишет через стор; seed только если тред пустой
-- Тесты: `MessageStoreTest`
-
-**Что ещё не сделано:** сохранение на диск после закрытия приложения; сеть.
-
-### 2026-12-01 — Подготовка к рекламе (Яндекс, без SDK)
-
-- Пакет `icq.ads`: AdsConfig, AdsManager, AdsConfigProvider, AdsProvider, AdBanner.
-- Дефолт `ads_enabled: false` — нет пустой полосы под рекламу.
-- Образец `assets/config/ads.json`, документация `docs/ADS.md`.
-- Тесты: `AdsManagerTest`.
-- Yandex Mobile Ads SDK не подключался.
-
-### 2026-11-30 — Распаковка пака + Pack Preview UI
-
-- Pак 210 gif, atlas preview, PackPreviewScreen.
+### 2026-12-01 — Реклама (архитектура без SDK)
 
 ### Ранее
 
-- JAR / .res / KMP / theme atlas / ads / contacts / chat UI
+JAR, atlas, packs, contacts, chat UI
 
 ---
 
@@ -45,7 +40,7 @@
 
 | Область | Статус |
 |--------|--------|
-| Локальная история чата | В памяти процесса |
+| Лог на устройстве | Есть экран Log |
+| История чата в RAM | Есть |
 | История на диск | Нет |
-| GIF в чате | Нет |
 | Сеть | Нет |

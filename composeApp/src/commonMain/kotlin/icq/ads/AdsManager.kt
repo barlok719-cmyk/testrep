@@ -1,9 +1,8 @@
 package icq.ads
 
-/**
- * Ads state for UI. Never talks to Yandex SDK.
- * Safe default: disabled until a successful remote config enables ads.
- */
+import icq.log.LogLocator
+import icq.log.warn
+
 class AdsManager(
     private val configProvider: AdsConfigProvider,
     private val store: AdsConfigStore = InMemoryAdsConfigStore(),
@@ -35,6 +34,11 @@ class AdsManager(
         lastFetchAttemptMs = now
         val remote = runCatching { configProvider.fetch() }.getOrNull()
         if (remote == null) {
+            LogLocator.logger.warn(
+                where = "AdsManager.refreshIfNeeded",
+                message = "Конфиг рекламы недоступен — реклама выкл.",
+                code = "ADS_CFG_NULL",
+            )
             if (!everEnabledRemotely) {
                 config = AdsConfig.Disabled
             }

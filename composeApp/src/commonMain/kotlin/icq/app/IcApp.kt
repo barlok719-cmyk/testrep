@@ -2,6 +2,7 @@ package icq.app
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -17,9 +18,12 @@ import icq.ads.AdBanner
 import icq.ads.AdPlacement
 import icq.ads.AdsLocator
 import icq.contacts.Contact
+import icq.log.LogLocator
+import icq.log.info
 import icq.ui.AtlasGalleryScreen
 import icq.ui.ChatScreen
 import icq.ui.ContactsScreen
+import icq.ui.LogScreen
 import icq.ui.PackPreviewScreen
 import icq.ui.Screen
 import icq.ui.SignInScreen
@@ -41,6 +45,11 @@ fun IcApp() {
     val ads = remember { AdsLocator.manager }
 
     LaunchedEffect(Unit) {
+        LogLocator.logger.info(
+            where = "IcApp",
+            message = "Приложение запущено",
+            code = "APP_START",
+        )
         ads.refreshIfNeeded()
     }
 
@@ -62,6 +71,7 @@ fun IcApp() {
                             onOpenPack = { screen = Screen.PackPreview },
                             onOpenAtlas = { screen = Screen.AtlasGallery },
                             onSignOut = { screen = Screen.SignIn },
+                            onOpenLog = { screen = Screen.Log },
                         )
                         Screen.Chat -> {
                             val c = chatContact
@@ -78,6 +88,9 @@ fun IcApp() {
                             onBack = { screen = Screen.Contacts },
                         )
                         Screen.PackPreview -> PackPreviewScreen(
+                            onBack = { screen = Screen.Contacts },
+                        )
+                        Screen.Log -> LogScreen(
                             onBack = { screen = Screen.Contacts },
                         )
                     }
