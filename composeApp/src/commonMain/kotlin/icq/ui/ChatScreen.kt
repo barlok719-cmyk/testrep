@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.chat.ChatLocator
 import icq.chat.ChatMessage
-import icq.chat.InMemoryMessageStore
 import icq.chat.MessageStore
 import icq.contacts.Contact
 import icq.theme.StatusSprite
@@ -60,10 +60,10 @@ fun ChatScreen(
         )
     }
 
-    val messages = when (store) {
-        is InMemoryMessageStore -> store.observable(contact.id)
-        else -> store.messages(contact.id)
-    }
+    val messages = ChatLocator.observable(contact.id)
+        ?: remember(contact.id) {
+            store.messages(contact.id).toMutableStateList()
+        }
 
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size) {
