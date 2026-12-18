@@ -21,8 +21,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,7 +32,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.chat.ChatLocator
 import icq.chat.ChatMessage
+import icq.chat.InMemoryMessageStore
+import icq.chat.MessageStore
 import icq.contacts.Contact
 import icq.theme.StatusSprite
 
@@ -42,20 +43,29 @@ import icq.theme.StatusSprite
 fun ChatScreen(
     contact: Contact,
     onBack: () -> Unit,
+    store: MessageStore = ChatLocator.messages,
 ) {
     var input by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
-    var nextId by remember { mutableLongStateOf(100L) }
-    val messages = remember(contact.id) {
-        mutableStateListOf(
-            ChatMessage(1, true, "hey, you there?"),
-            ChatMessage(2, false, "yeah, testing ZombiQ :-)"),
-            ChatMessage(3, true, "looks like old ICQ *ROFL*"),
-            ChatMessage(4, false, "Contacts + smileys *OK*"),
+
+    LaunchedEffect(contact.id) {
+        store.ensureSeed(
+            contact.id,
+            listOf(
+                ChatMessage(1, true, "hey, you there?", contact.id),
+                ChatMessage(2, false, "yeah, testing ZombiQ :-)", contact.id),
+                ChatMessage(3, true, "looks like old ICQ *ROFL*", contact.id),
+                ChatMessage(4, false, "Contacts + smileys *OK*", contact.id),
+            ),
         )
     }
-    val listState = rememberLazyListState()
 
+    val messages = when (store) {
+        is InMemoryMessageStore -> store.observable(contact.id)
+        else -> store.messages(contact.id)
+    }
+
+    val listState = rememberLazyListState()
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
@@ -63,11 +73,11 @@ fun ChatScreen(
     }
 
     fun send() {
-        val t = input.trim()
-        if (t.isEmpty()) return
-        messages.add(ChatMessage(nextId++, incoming = false, text = t))
-        input = ""
-        showPicker = false
+        val sent = store.sendOutgoing(contact.id, input)
+        if (sent != null) {
+            input = ""
+            showPicker = false
+        }
     }
 
     Column(
@@ -85,7 +95,7 @@ fun ChatScreen(
             TextButton(onClick = onBack) {
                 Text("←", color = Color(0xFF7EB5E6), fontSize = 18.sp)
             }
-            StatusSprite(status = contact.status, size = 18.dp)
+            StatusSprite(status = contact.status, size = 14.dp)
             Spacer(modifier = Modifier.padding(4.dp))
             Column {
                 Text(

@@ -1,32 +1,51 @@
 # Журнал проекта — ZombiQ
 
-**Последнее обновление:** 1 декабря 2026
+**Последнее обновление:** 18 декабря 2026
 
 ## Цель
 
-**ZombiQ** — Android + iOS, паритет классического ICQ, пакеты смайлов, новый backend. Подготовка к удалённо управляемой рекламе (Яндекс) без SDK на ранней стадии.
+**ZombiQ** — Android + iOS, функции старого клиента 1-в-1, пакеты смайлов, новый сервер/крипто.
+
+---
 
 ## Лог
 
+### 2026-12-18 — Локальная история чата (MessageStore)
+
+**Зачем:** сообщения не пропадают при выходе из чата и возврате к контакту.
+
+**Как (отдельные файлы, без ломки UI):**
+- `MessageStore` — интерфейс: `messages`, `sendOutgoing`, `ensureSeed`
+- `InMemoryMessageStore` — реализация в памяти процесса (Compose `SnapshotStateList`)
+- `ChatLocator` — одна точка доступа к стору (как AdsLocator)
+- `ChatScreen` — читает/пишет через стор; seed только если тред пустой
+- Тесты: `MessageStoreTest`
+
+**Что ещё не сделано:** сохранение на диск после закрытия приложения; сеть.
+
 ### 2026-12-01 — Подготовка к рекламе (Яндекс, без SDK)
 
-- Пакет `icq.ads`: AdsConfig, AdsManager, AdsConfigProvider, AdsProvider, AdBanner, AdsLocator.
-- Дефолт `ads_enabled: false` — нет пустой полосы (`AdBanner` early return).
-- `assets/config/ads.json`, `docs/ADS.md`.
-- Тесты `AdsManagerTest` (вкл/выкл, чат, JSON, TTL, last-good).
-- `IcApp`: слот снизу; при выкл. конфиге высота 0.
-- Yandex Mobile Ads SDK **не** подключался.
+- Пакет `icq.ads`: AdsConfig, AdsManager, AdsConfigProvider, AdsProvider, AdBanner.
+- Дефолт `ads_enabled: false` — нет пустой полосы под рекламу.
+- Образец `assets/config/ads.json`, документация `docs/ADS.md`.
+- Тесты: `AdsManagerTest`.
+- Yandex Mobile Ads SDK не подключался.
 
-### 2026-11-30 — Пак Smiles for ICQ, PackPreview, KMP, atlas
+### 2026-11-30 — Распаковка пака + Pack Preview UI
 
-### 2026-11-29 — JAR / .res / extract_res
+- Pак 210 gif, atlas preview, PackPreviewScreen.
 
-### 2026-11-28 — Init
+### Ранее
 
-## Команды
+- JAR / .res / KMP / theme atlas / ads / contacts / chat UI
 
-```bash
-# тесты (после gradle wrapper)
-./gradlew :composeApp:testDebugUnitTest
-# или commonTest когда настроен
-```
+---
+
+## Статус
+
+| Область | Статус |
+|--------|--------|
+| Локальная история чата | В памяти процесса |
+| История на диск | Нет |
+| GIF в чате | Нет |
+| Сеть | Нет |
