@@ -2,26 +2,34 @@ package icq.chat
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import icq.log.LogLocator
+import icq.log.debug
+import icq.log.info
+import icq.log.warn
 
-/**
- * Process-lifetime history. Survives leaving the chat screen and coming back.
- * Does not survive process death (next step: file-backed store).
- */
 class InMemoryMessageStore : MessageStore {
 
     private val threads = mutableMapOf<String, SnapshotStateList<ChatMessage>>()
     private var nextId: Long = 100L
+    private val log get() = LogLocator.logger
 
     override fun messages(contactId: String): List<ChatMessage> =
         thread(contactId)
 
-    /** Compose-friendly list: mutations trigger recomposition. */
     fun observable(contactId: String): SnapshotStateList<ChatMessage> =
         thread(contactId)
 
     override fun sendOutgoing(contactId: String, text: String): ChatMessage? {
         val body = text.trim()
-        if (body.isEmpty()) return null
+        if (body.isEmpty()) {
+            log.warn(
+                where = "MessageStore.sendOutgoing",
+                message = "Пустой текст, сообщение не сохранено",
+                code = "CHAT_EMPTY",
+                detail = "contactId=$contactId",
+            )
+            return null
+        }
         val msg = ChatMessage(
             id = nextId++,
             incoming = false,
@@ -29,13 +37,33 @@ class InMemoryMessageStore : MessageStore {
             contactId = contactId,
         )
         thread(contactId).add(msg)
+        log.info(
+            where = "MessageStore.sendOutgoing",
+            message = "Сообщение сохранено",
+            code = "CHAT_SENT",
+            detail = "contactId=$contactId id=${msg.id} len=${body.length}",
+        )
         return msg
     }
 
     override fun ensureSeed(contactId: String, seed: List<ChatMessage>) {
         val list = thread(contactId)
-        if (list.isNotEmpty()) return
+        if (list.isNotEmpty()) {
+            log.debug(
+                where = "MessageStore.ensureSeed",
+                message = "Seed пропущен — история уже есть",
+                code = "CHAT_SEED_SKIP",
+                detail = "contactId=$contactId count=${list.size}",
+            )
+            return
+        }
         seed.forEach { list.add(it.copy(contactId = contactId)) }
+        log.debug(
+            where = "MessageStore.ensureSeed",
+            message = "Загружен демо-seed",
+            code = "CHAT_SEED",
+            detail = "contactId=$contactId count=${seed.size}",
+        )
     }
 
     private fun thread(contactId: String): SnapshotStateList<ChatMessage> =
