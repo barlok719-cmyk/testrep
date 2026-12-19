@@ -7,4 +7,5 @@ enum class Screen {
     AtlasGallery,
     PackPreview,
     Log,
+    Settings,
 }
