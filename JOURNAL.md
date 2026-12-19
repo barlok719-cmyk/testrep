@@ -10,26 +10,25 @@
 
 ## Лог
 
-### 2026-12-19 — Стабильная сборка CI/APK (шаг 3)
+### 2026-12-19 — CI зелёный, APK собран
 
-- Gradle 8.11.1, `.github/workflows/android.yml`
-- APK artifact: **zombiq-debug-apk**
-- iOS только на macOS
-- Manifest: `icq.MainActivity`, label ZombiQ
-- `docs/BUILD.md`
+**Причина падений:** `import androidx.compose.foundation.layout.weight` (internal API).
 
-### 2026-12-19 — Настройки и свой статус (шаг 2)
+**Исправление:** import убран; `Modifier.weight` только внутри Column.
 
-### 2026-12-18 — История чата на диск (шаг 1)
+**Результат:** Build Android APK = success. Артефакт `zombiq-debug-apk` → `composeApp-debug.apk` (~8.7 MB).
 
-### 2026-12-18 — AppLog
+Run: https://github.com/barlok719-cmyk/testrep/actions/runs/50556237315
+
+### 2026-12-19 — Шаги 1–3
+
+1. История чата на диск
+2. Настройки / свой статус
+3. CI/APK
 
 ---
 
-## Очередь
+## Очередь дальше
 
-1. ~~История на диск~~
-2. ~~Настройки / свой статус~~
-3. ~~Стабильный CI/APK~~
 4. Mock-сеть
 5. GIF / реклама
