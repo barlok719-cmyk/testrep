@@ -10,21 +10,19 @@
 
 ## Лог
 
+### 2026-12-19 — Стабильная сборка CI/APK (шаг 3)
+
+- Gradle 8.11.1, `.github/workflows/android.yml`
+- APK artifact: **zombiq-debug-apk**
+- iOS только на macOS
+- Manifest: `icq.MainActivity`, label ZombiQ
+- `docs/BUILD.md`
+
 ### 2026-12-19 — Настройки и свой статус (шаг 2)
-
-**Зачем:** имя, статус, текст статуса; видно в шапке контактов.
-
-**Как:**
-- пакет `icq.settings`
-- диск: `user_settings.json`
-- `SettingsScreen` + кнопка Settings в Contacts
-- логи `SET_*`, `DISK_READY`
 
 ### 2026-12-18 — История чата на диск (шаг 1)
 
-### 2026-12-18 — AppLog + MessageStore RAM
-
-### 2026-12-01 — Ads architecture
+### 2026-12-18 — AppLog
 
 ---
 
@@ -32,6 +30,6 @@
 
 1. ~~История на диск~~
 2. ~~Настройки / свой статус~~
-3. Стабильный CI/APK
+3. ~~Стабильный CI/APK~~
 4. Mock-сеть
 5. GIF / реклама
