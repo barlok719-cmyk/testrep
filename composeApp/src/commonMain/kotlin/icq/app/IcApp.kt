@@ -26,6 +26,7 @@ import icq.ui.ContactsScreen
 import icq.ui.LogScreen
 import icq.ui.PackPreviewScreen
 import icq.ui.Screen
+import icq.ui.SettingsScreen
 import icq.ui.SignInScreen
 
 private val IcColorScheme = darkColorScheme(
@@ -72,6 +73,7 @@ fun IcApp() {
                             onOpenAtlas = { screen = Screen.AtlasGallery },
                             onSignOut = { screen = Screen.SignIn },
                             onOpenLog = { screen = Screen.Log },
+                            onOpenSettings = { screen = Screen.Settings },
                         )
                         Screen.Chat -> {
                             val c = chatContact
@@ -91,6 +93,9 @@ fun IcApp() {
                             onBack = { screen = Screen.Contacts },
                         )
                         Screen.Log -> LogScreen(
+                            onBack = { screen = Screen.Contacts },
+                        )
+                        Screen.Settings -> SettingsScreen(
                             onBack = { screen = Screen.Contacts },
                         )
                     }
