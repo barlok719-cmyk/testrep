@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.sp
 import icq.contacts.Contact
 import icq.contacts.ContactGroup
 import icq.contacts.FakeRoster
-import icq.theme.IcStatus
+import icq.settings.InMemorySettingsStore
+import icq.settings.PersistentSettingsStore
+import icq.settings.SettingsLocator
 import icq.theme.StatusSprite
 
 private val ListBg = Color(0xFF0D1B2A)
@@ -46,6 +48,7 @@ fun ContactsScreen(
     onOpenAtlas: () -> Unit,
     onSignOut: () -> Unit,
     onOpenLog: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val expanded = remember {
         mutableStateMapOf<String, Boolean>().apply {
@@ -65,18 +68,28 @@ fun ContactsScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "ZombiQ",
-                color = Accent,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = "Contacts",
-                color = Muted,
-                fontSize = 13.sp,
-            )
+            val me = when (val s = SettingsLocator.settings) {
+                is PersistentSettingsStore -> s.current
+                is InMemorySettingsStore -> s.current
+                else -> SettingsLocator.current()
+            }
+            StatusSprite(status = me.status, size = 16.dp)
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = me.displayName.ifBlank { "ZombiQ" },
+                    color = Accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "Contacts",
+                    color = Muted,
+                    fontSize = 12.sp,
+                )
+            }
         }
 
         LazyColumn(
@@ -119,6 +132,9 @@ fun ContactsScreen(
             TextButton(onClick = onOpenAtlas) {
                 Text("Theme", color = Accent, fontSize = 12.sp)
             }
+            TextButton(onClick = onOpenSettings) {
+                Text("Settings", color = Accent, fontSize = 12.sp)
+            }
             TextButton(onClick = onOpenLog) {
                 Text("Log", color = Accent, fontSize = 12.sp)
             }
@@ -136,7 +152,7 @@ private fun GroupHeader(
     onToggle: () -> Unit,
 ) {
     val online = group.contacts.count {
-        it.status != IcStatus.Offline && it.status != IcStatus.Undefined
+        it.status != icq.theme.IcStatus.Offline && it.status != icq.theme.IcStatus.Undefined
     }
     Row(
         modifier = Modifier
@@ -146,24 +162,11 @@ private fun GroupHeader(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = if (expanded) "▼" else "▶",
-            color = Accent,
-            fontSize = 10.sp,
-        )
+        Text(text = if (expanded) "▼" else "▶", color = Accent, fontSize = 10.sp)
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = group.title,
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-        )
+        Text(text = group.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         Spacer(modifier = Modifier.weight(1f))
-        Text(
-            text = "$online/${group.contacts.size}",
-            color = Muted,
-            fontSize = 12.sp,
-        )
+        Text(text = "$online/${group.contacts.size}", color = Muted, fontSize = 12.sp)
     }
 }
 
