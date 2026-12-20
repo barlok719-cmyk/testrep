@@ -4,18 +4,22 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import icq.log.LogLocator
 import icq.log.error
 import icq.log.info
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
+/**
+ * File-backed MessageStore. Memory for UI; disk async.
+ */
 class PersistentMessageStore(
-    private val memory: InMemoryMessageStore = InMemoryMessageStore(),
     private val persistence: MessagePersistence,
+    private val memory: InMemoryMessageStore = InMemoryMessageStore(),
 ) : MessageStore {
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log get() = LogLocator.logger
     private var loaded = false
-
-    init {
-        loadFromDisk()
-    }
 
     fun observable(contactId: String): SnapshotStateList<ChatMessage> {
         ensureLoaded()
@@ -29,74 +33,69 @@ class PersistentMessageStore(
 
     override fun sendOutgoing(contactId: String, text: String): ChatMessage? {
         ensureLoaded()
-        val msg = memory.sendOutgoing(contactId, text) ?: return null
-        flush()
+        val msg = memory.sendOutgoing(contactId, text)
+        if (msg != null) scheduleSave()
+        return msg
+    }
+
+    override fun appendIncoming(contactId: String, text: String): ChatMessage? {
+        ensureLoaded()
+        val msg = memory.appendIncoming(contactId, text)
+        if (msg != null) scheduleSave()
         return msg
     }
 
     override fun ensureSeed(contactId: String, seed: List<ChatMessage>) {
         ensureLoaded()
-        val before = memory.messages(contactId).size
         memory.ensureSeed(contactId, seed)
-        if (memory.messages(contactId).size != before) {
-            flush()
-        }
+        scheduleSave()
     }
 
     private fun ensureLoaded() {
-        if (!loaded) loadFromDisk()
+        if (loaded) return
+        loadFromDisk()
+        loaded = true
     }
 
     private fun loadFromDisk() {
-        loaded = true
-        val data = try {
-            persistence.load()
+        try {
+            val raw = persistence.readText()
+            if (raw.isNullOrBlank()) {
+                log.info("PersistentMessageStore", "Нет файла истории", code = "CHAT_LOAD_EMPTY")
+                return
+            }
+            val map = MessageJsonCodec.decode(raw)
+            map.forEach { (cid, msgs) -> memory.replaceThread(cid, msgs) }
+            log.info(
+                where = "PersistentMessageStore",
+                message = "История загружена",
+                code = "CHAT_LOAD",
+                detail = "threads=${map.size}",
+            )
         } catch (e: Exception) {
             log.error(
-                where = "PersistentMessageStore.load",
-                message = "Не удалось прочитать историю с диска",
-                code = "CHAT_LOAD_FAIL",
+                where = "PersistentMessageStore",
+                message = "Ошибка загрузки истории",
+                code = "CHAT_LOAD_ERR",
                 detail = e.message,
             )
-            emptyMap()
         }
-        if (data.isEmpty()) {
-            log.info(
-                where = "PersistentMessageStore.load",
-                message = "На диске нет истории (первый запуск или пустой файл)",
-                code = "CHAT_LOAD_EMPTY",
-            )
-            return
-        }
-        var count = 0
-        data.forEach { (cid, msgs) ->
-            memory.replaceThread(cid, msgs)
-            count += msgs.size
-        }
-        log.info(
-            where = "PersistentMessageStore.load",
-            message = "История загружена с диска",
-            code = "CHAT_LOAD_OK",
-            detail = "contacts=${data.size} messages=$count",
-        )
+    }
+
+    private fun scheduleSave() {
+        scope.launch { flush() }
     }
 
     private fun flush() {
-        val snapshot = memory.exportAll()
         try {
-            persistence.save(snapshot)
-            val n = snapshot.values.sumOf { it.size }
-            log.info(
-                where = "PersistentMessageStore.save",
-                message = "История сохранена на диск",
-                code = "CHAT_SAVE_OK",
-                detail = "contacts=${snapshot.size} messages=$n",
-            )
+            val encoded = MessageJsonCodec.encode(memory.exportAll())
+            persistence.writeText(encoded)
+            log.info("PersistentMessageStore", "История сохранена", code = "CHAT_SAVE")
         } catch (e: Exception) {
             log.error(
-                where = "PersistentMessageStore.save",
-                message = "Не удалось записать историю на диск",
-                code = "CHAT_SAVE_FAIL",
+                where = "PersistentMessageStore",
+                message = "Ошибка сохранения",
+                code = "CHAT_SAVE_ERR",
                 detail = e.message,
             )
         }

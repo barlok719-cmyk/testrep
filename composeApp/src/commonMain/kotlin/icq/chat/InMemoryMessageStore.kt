@@ -58,6 +58,33 @@ class InMemoryMessageStore : MessageStore {
         return msg
     }
 
+    override fun appendIncoming(contactId: String, text: String): ChatMessage? {
+        val body = text.trim()
+        if (body.isEmpty()) {
+            log.warn(
+                where = "MessageStore.appendIncoming",
+                message = "Пустой входящий текст",
+                code = "CHAT_EMPTY_IN",
+                detail = "contactId=$contactId",
+            )
+            return null
+        }
+        val msg = ChatMessage(
+            id = nextId++,
+            incoming = true,
+            text = body,
+            contactId = contactId,
+        )
+        thread(contactId).add(msg)
+        log.info(
+            where = "MessageStore.appendIncoming",
+            message = "Входящее сохранено",
+            code = "CHAT_IN",
+            detail = "contactId=$contactId id=${msg.id} len=${body.length}",
+        )
+        return msg
+    }
+
     override fun ensureSeed(contactId: String, seed: List<ChatMessage>) {
         val list = thread(contactId)
         if (list.isNotEmpty()) {
@@ -70,9 +97,12 @@ class InMemoryMessageStore : MessageStore {
             return
         }
         seed.forEach { list.add(it.copy(contactId = contactId)) }
-        log.debug(
+        seed.maxOfOrNull { it.id }?.let { max ->
+            if (max >= nextId) nextId = max + 1
+        }
+        log.info(
             where = "MessageStore.ensureSeed",
-            message = "Загружен демо-seed",
+            message = "Seed добавлен",
             code = "CHAT_SEED",
             detail = "contactId=$contactId count=${seed.size}",
         )
