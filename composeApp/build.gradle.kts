@@ -51,6 +51,20 @@ kotlin {
     }
 }
 
+// Restore committed debug keystore from base64 (same signature on every machine/CI)
+val debugKeystoreFile = file("keystore/zombiq-debug.jks")
+if (!debugKeystoreFile.exists()) {
+    val b64 = file("keystore/zombiq-debug.jks.b64")
+    if (b64.exists()) {
+        debugKeystoreFile.parentFile?.mkdirs()
+        debugKeystoreFile.writeBytes(
+            java.util.Base64.getDecoder().decode(
+                b64.readText().filter { !it.isWhitespace() }
+            )
+        )
+    }
+}
+
 android {
     namespace = "icq.classic.remake"
     compileSdk = 35
@@ -66,8 +80,22 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    signingConfigs {
+        create("debugShared") {
+            storeFile = file("keystore/zombiq-debug.jks")
+            storePassword = "zombiqdebug"
+            keyAlias = "zombiq"
+            keyPassword = "zombiqdebug"
+        }
+    }
     buildFeatures {
         compose = true
+    }
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debugShared")
+        }
     }
     packaging {
         resources {
