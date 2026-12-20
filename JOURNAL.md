@@ -4,33 +4,25 @@
 
 ## Цель
 
-**ZombiQ** — Android + iOS клиент в стиле классического ICQ: контакты, чат, смайлы, статусы.
-Сервер/крипто — новые; UI и кастом — как у старого клиента.
+**ZombiQ** — Android + iOS клиент в стиле классического ICQ.
 
 ---
 
 ## Сделано
 
-### Mock-сеть (2026-12-20)
-- Слой `icq/net/`: `NetResult`, `ConnectionState`, `NetworkSession`, `ChatTransport`
-- Sign In → mock connect (пароль `fail` = 401)
-- Contacts: полоска статуса сети
-- Chat: локальный send + mock доставка; ~12% **502**; авто-ответ ~1с
-- История на диске не зависит от сети
+### GIF-смайлы в чате (Android)
+- Coil + GIF из `androidMain/assets/smiles/` (210, sync из пакета)
+- `PackAnimatedSmile` expect/actual; иначе статический атлас
+- `MessageContent` — анимация; пикер пока на превью-атласе
 
-### Инфраструктура и сборка
-- KMP + Compose, GitHub Actions APK, общий debug-ключ
-- safeDrawing + тёмные system bars (HyperOS)
+### Mock-сеть
+- `NetworkSession`: connect, send, ~12% 502, авто-ответ
 
-### Данные
-- История чата и настройки на диск; Log на устройстве
-
-### UI
-- SignIn, Contacts, Chat, Settings, Theme, Pack, Log
-- Системная «Назад»; атлас статусов
+### Инфра / данные / UI
+- KMP, CI APK, общий debug-ключ, safeDrawing, диск, Log, экраны
 
 ### Реклама
-- Заготовка AdsManager без Yandex SDK
+- Заготовка без Yandex SDK
 
 ---
 
@@ -38,19 +30,18 @@
 
 | # | Задача |
 |---|--------|
-| 1 | Одна переустановка после смены debug-ключа (если ещё старая подпись) |
-| 2 | GIF-смайлы в чате |
-| 3 | Реальный/расширенный протокол вместо mock |
-| 4 | Полноценные темы/оболочки |
+| 1 | Переустановка один раз при смене debug-ключа |
+| 2 | Реальный/расширенный протокол |
+| 3 | Полноценные темы/оболочки |
+| 4 | GIF и в пикере (опционально) |
 | 5 | applicationId / брендинг |
 | 6 | Release-подпись |
-| 7 | iOS |
+| 7 | iOS GIF / сборка |
 | 8 | Yandex Ads |
 
 ---
 
 ## Заметки
 
-- `applicationId`: `icq.classic.remake`
-- versionName 0.1.1 / versionCode 2
-- Mock: пароль `fail` → 401; иногда 502 при send
+- GIF в git не коммитим — CI: unpack zip → sync_smile_gifs_android.py
+- version 0.1.1 / code 2

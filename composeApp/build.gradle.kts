@@ -34,6 +34,8 @@ kotlin {
             implementation(compose.preview)
             implementation(libs.androidx.activity.compose)
             implementation("androidx.core:core-ktx:1.15.0")
+            implementation("io.coil-kt:coil-compose:2.7.0")
+            implementation("io.coil-kt:coil-gif:2.7.0")
         }
         commonMain.dependencies {
             implementation(compose.runtime)
