@@ -11,26 +11,26 @@
 
 ## Сделано
 
-### Инфраструктура и сборка
-- Kotlin Multiplatform + Compose, debug APK через GitHub Actions (`build-apk.yml`)
-- Gradle 8.11.1, iOS-таргеты только на macOS
-- Отступы `safeDrawing` (не залезает под status/nav bar на HyperOS)
-- Тёмные system bars / `Theme.ZombiQ` (без белых полос)
-- **Общий debug-ключ** `composeApp/keystore/` — одна подпись для всех debug APK
-  → обновление без удаления (после одной переустановки, если стоял APK со старым ключом CI)
+### Mock-сеть (2026-12-20)
+- Слой `icq/net/`: `NetResult`, `ConnectionState`, `NetworkSession`, `ChatTransport`
+- Sign In → mock connect (пароль `fail` = 401)
+- Contacts: полоска статуса сети
+- Chat: локальный send + mock доставка; ~12% **502**; авто-ответ ~1с
+- История на диске не зависит от сети
 
-### Данные на устройстве
-- История чата на диск (`chat_history.json`)
-- Настройки: имя, статус, текст статуса (`user_settings.json`)
-- Лог на устройстве (экран Log)
+### Инфраструктура и сборка
+- KMP + Compose, GitHub Actions APK, общий debug-ключ
+- safeDrawing + тёмные system bars (HyperOS)
+
+### Данные
+- История чата и настройки на диск; Log на устройстве
 
 ### UI
-- SignIn, Contacts, Chat + смайлы, Settings, Theme atlas, Pack preview, Log
-- Системная «Назад»: Chat/Settings/… → Contacts → SignIn
-- Тема (атлас): тап по статусу задаёт свой статус; смайлы/иконки — просмотр
+- SignIn, Contacts, Chat, Settings, Theme, Pack, Log
+- Системная «Назад»; атлас статусов
 
-### Реклама (заготовка)
-- Архитектура AdsManager + remote config **без** реального Yandex SDK
+### Реклама
+- Заготовка AdsManager без Yandex SDK
 
 ---
 
@@ -38,19 +38,19 @@
 
 | # | Задача |
 |---|--------|
-| 1 | Одна переустановка после смены debug-подписи (если стоит APK со старым ключом) — дальше без сноса |
-| 2 | Mock-сеть / протокол (roster, отправка сообщений) |
-| 3 | Анимированные GIF смайлы в чате |
-| 4 | Полноценные темы/оболочки (не только просмотр атласа) |
-| 5 | Стабильный applicationId / брендинг при желании |
-| 6 | Release-подпись (отдельный keystore, не в git) |
-| 7 | iOS-сборка и проверка |
-| 8 | Подключение Yandex Ads по уже заложенной схеме |
+| 1 | Одна переустановка после смены debug-ключа (если ещё старая подпись) |
+| 2 | GIF-смайлы в чате |
+| 3 | Реальный/расширенный протокол вместо mock |
+| 4 | Полноценные темы/оболочки |
+| 5 | applicationId / брендинг |
+| 6 | Release-подпись |
+| 7 | iOS |
+| 8 | Yandex Ads |
 
 ---
 
 ## Заметки
 
-- `applicationId`: `icq.classic.remake` (пока)
-- Debug version: 0.1.1 (versionCode 2)
-- Конфликт пакетов был из‑за **разных debug-ключей** (локальный vs CI runner)
+- `applicationId`: `icq.classic.remake`
+- versionName 0.1.1 / versionCode 2
+- Mock: пароль `fail` → 401; иногда 502 при send
