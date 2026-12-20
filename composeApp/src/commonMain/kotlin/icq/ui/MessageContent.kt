@@ -12,11 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.chat.MsgPart
 import icq.chat.SmileyTextParser
-import icq.packs.PackIcqAnimated
-import icq.packs.PackSmileySprite
-import icq.resources.Res
-import icq.resources.pack_icq_animated_preview
-import org.jetbrains.compose.resources.imageResource
+import icq.packs.PackAnimatedSmile
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -25,7 +21,6 @@ fun MessageContent(
     textColor: Color = Color.White,
 ) {
     val parts = remember(text) { SmileyTextParser.parse(text) }
-    val atlas = imageResource(Res.drawable.pack_icq_animated_preview)
 
     FlowRow(
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -38,10 +33,8 @@ fun MessageContent(
                     fontSize = 14.sp,
                 )
                 is MsgPart.Smile -> {
-                    val entry = PackIcqAnimated.entry(part.index)
-                    PackSmileySprite(
-                        atlas = atlas,
-                        entry = entry,
+                    PackAnimatedSmile(
+                        index = part.index,
                         size = 22.dp,
                         modifier = Modifier.padding(horizontal = 1.dp),
                     )
