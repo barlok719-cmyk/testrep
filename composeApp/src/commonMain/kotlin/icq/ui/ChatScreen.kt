@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +36,7 @@ import icq.chat.ChatLocator
 import icq.chat.ChatMessage
 import icq.chat.MessageStore
 import icq.contacts.Contact
+import icq.net.NetworkSession
 import icq.theme.StatusSprite
 
 @Composable
@@ -61,7 +61,7 @@ fun ChatScreen(
     }
 
     val messages = ChatLocator.observable(contact.id)
-        ?: remember(contact.id) {
+        ?: remember(contact.id, store.messages(contact.id).size) {
             store.messages(contact.id).toMutableStateList()
         }
 
@@ -73,10 +73,12 @@ fun ChatScreen(
     }
 
     fun send() {
-        val sent = store.sendOutgoing(contact.id, input)
+        val text = input
+        val sent = store.sendOutgoing(contact.id, text)
         if (sent != null) {
             input = ""
             showPicker = false
+            NetworkSession.sendMessage(contact.id, text)
         }
     }
 
@@ -95,21 +97,13 @@ fun ChatScreen(
             TextButton(onClick = onBack) {
                 Text("←", color = Color(0xFF7EB5E6), fontSize = 18.sp)
             }
-            StatusSprite(status = contact.status, size = 14.dp)
-            Spacer(modifier = Modifier.padding(4.dp))
-            Column {
-                Text(
-                    contact.displayName,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                )
-                Text(
-                    contact.statusText.ifBlank { contact.status.name },
-                    color = Color(0xFF8BA3B8),
-                    fontSize = 11.sp,
-                )
-            }
+            StatusSprite(status = contact.status, size = 16.dp)
+            Text(
+                text = "  ${contact.displayName}",
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+            )
         }
 
         LazyColumn(
