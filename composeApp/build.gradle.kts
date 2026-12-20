@@ -16,7 +16,6 @@ kotlin {
         }
     }
 
-    // iOS only on macOS — Linux CI builds Android APK only
     if (System.getProperty("os.name").orEmpty().contains("Mac", ignoreCase = true)) {
         listOf(
             iosX64(),
@@ -34,6 +33,7 @@ kotlin {
         androidMain.dependencies {
             implementation(compose.preview)
             implementation(libs.androidx.activity.compose)
+            implementation("androidx.core:core-ktx:1.15.0")
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -59,8 +59,8 @@ android {
         applicationId = "icq.classic.remake"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

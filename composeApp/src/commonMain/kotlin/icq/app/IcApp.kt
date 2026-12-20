@@ -22,6 +22,7 @@ import icq.ads.AdsLocator
 import icq.contacts.Contact
 import icq.log.LogLocator
 import icq.log.info
+import icq.platform.AppBackHandler
 import icq.ui.AtlasGalleryScreen
 import icq.ui.ChatScreen
 import icq.ui.ContactsScreen
@@ -31,10 +32,12 @@ import icq.ui.Screen
 import icq.ui.SettingsScreen
 import icq.ui.SignInScreen
 
+private val AppBg = Color(0xFF0D1B2A)
+
 private val IcColorScheme = darkColorScheme(
     primary = Color(0xFF7EB5E6),
     secondary = Color(0xFF4A90C8),
-    background = Color(0xFF1A1A2E),
+    background = AppBg,
     surface = Color(0xFF16213E),
     onPrimary = Color.White,
     onBackground = Color(0xFFE8E8E8),
@@ -56,13 +59,27 @@ fun IcApp() {
         ads.refreshIfNeeded()
     }
 
+    AppBackHandler(enabled = screen != Screen.SignIn) {
+        when (screen) {
+            Screen.Chat -> {
+                chatContact = null
+                screen = Screen.Contacts
+            }
+            Screen.Contacts -> screen = Screen.SignIn
+            Screen.AtlasGallery,
+            Screen.PackPreview,
+            Screen.Log,
+            Screen.Settings -> screen = Screen.Contacts
+            Screen.SignIn -> Unit
+        }
+    }
+
     MaterialTheme(colorScheme = IcColorScheme) {
-        // safeDrawing: status bar + nav bar + cutout (HyperOS / gesture nav)
         Surface(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
-            color = Color(0xFF0D1B2A),
+            color = AppBg,
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(modifier = Modifier.weight(1f).fillMaxSize()) {
