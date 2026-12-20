@@ -1,7 +1,10 @@
 package icq.app
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -54,7 +57,13 @@ fun IcApp() {
     }
 
     MaterialTheme(colorScheme = IcColorScheme) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        // safeDrawing: status bar + nav bar + cutout (HyperOS / gesture nav)
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+            color = Color(0xFF0D1B2A),
+        ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(modifier = Modifier.weight(1f).fillMaxSize()) {
                     when (screen) {
