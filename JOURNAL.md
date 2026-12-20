@@ -1,34 +1,56 @@
 # Журнал проекта — ZombiQ
 
-**Последнее обновление:** 19 декабря 2026
+**Последнее обновление:** 20 декабря 2026
 
 ## Цель
 
-**ZombiQ** — Android + iOS, функции старого клиента 1-в-1, пакеты смайлов, новый сервер/крипто.
+**ZombiQ** — Android + iOS клиент в стиле классического ICQ: контакты, чат, смайлы, статусы.
+Сервер/крипто — новые; UI и кастом — как у старого клиента.
 
 ---
 
-## Лог
+## Сделано
 
-### 2026-12-19 — CI зелёный, APK собран
+### Инфраструктура и сборка
+- Kotlin Multiplatform + Compose, debug APK через GitHub Actions (`build-apk.yml`)
+- Gradle 8.11.1, iOS-таргеты только на macOS
+- Отступы `safeDrawing` (не залезает под status/nav bar на HyperOS)
+- Тёмные system bars / `Theme.ZombiQ` (без белых полос)
+- **Общий debug-ключ** `composeApp/keystore/` — одна подпись для всех debug APK
+  → обновление без удаления (после одной переустановки, если стоял APK со старым ключом CI)
 
-**Причина падений:** `import androidx.compose.foundation.layout.weight` (internal API).
+### Данные на устройстве
+- История чата на диск (`chat_history.json`)
+- Настройки: имя, статус, текст статуса (`user_settings.json`)
+- Лог на устройстве (экран Log)
 
-**Исправление:** import убран; `Modifier.weight` только внутри Column.
+### UI
+- SignIn, Contacts, Chat + смайлы, Settings, Theme atlas, Pack preview, Log
+- Системная «Назад»: Chat/Settings/… → Contacts → SignIn
+- Тема (атлас): тап по статусу задаёт свой статус; смайлы/иконки — просмотр
 
-**Результат:** Build Android APK = success. Артефакт `zombiq-debug-apk` → `composeApp-debug.apk` (~8.7 MB).
-
-Run: https://github.com/barlok719-cmyk/testrep/actions/runs/50556237315
-
-### 2026-12-19 — Шаги 1–3
-
-1. История чата на диск
-2. Настройки / свой статус
-3. CI/APK
+### Реклама (заготовка)
+- Архитектура AdsManager + remote config **без** реального Yandex SDK
 
 ---
 
-## Очередь дальше
+## Что предстоит
 
-4. Mock-сеть
-5. GIF / реклама
+| # | Задача |
+|---|--------|
+| 1 | Одна переустановка после смены debug-подписи (если стоит APK со старым ключом) — дальше без сноса |
+| 2 | Mock-сеть / протокол (roster, отправка сообщений) |
+| 3 | Анимированные GIF смайлы в чате |
+| 4 | Полноценные темы/оболочки (не только просмотр атласа) |
+| 5 | Стабильный applicationId / брендинг при желании |
+| 6 | Release-подпись (отдельный keystore, не в git) |
+| 7 | iOS-сборка и проверка |
+| 8 | Подключение Yandex Ads по уже заложенной схеме |
+
+---
+
+## Заметки
+
+- `applicationId`: `icq.classic.remake` (пока)
+- Debug version: 0.1.1 (versionCode 2)
+- Конфликт пакетов был из‑за **разных debug-ключей** (локальный vs CI runner)
