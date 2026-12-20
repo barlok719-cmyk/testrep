@@ -48,7 +48,7 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install Pillow
 
-      - name: Generate theme atlas and pack preview
+      - name: Generate theme atlas, pack preview, GIF assets
         run: |
           set -e
           python3 tools/extract_res.py ICQ_eng-spaces.im.jar -o assets
@@ -57,8 +57,10 @@ jobs:
           if [ -f "Smiles for ICQ.zip" ] || [ -f "Smiles_for_ICQ.zip" ]; then
             python3 tools/unpack_smiles_pack.py
             python3 tools/build_pack_preview_atlas.py
+            python3 tools/sync_smile_gifs_android.py
           fi
           ls -la composeApp/src/commonMain/composeResources/drawable/
+          ls composeApp/src/androidMain/assets/smiles 2>/dev/null | wc -l || true
 
       - name: Setup Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
