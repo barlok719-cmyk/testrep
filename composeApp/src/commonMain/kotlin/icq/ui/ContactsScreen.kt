@@ -2,7 +2,6 @@ package icq.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,9 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.contacts.Contact
 import icq.contacts.ContactGroup
-import icq.contacts.FakeRoster
-import icq.settings.InMemorySettingsStore
-import icq.settings.PersistentSettingsStore
+import icq.net.ConnectionState
+import icq.net.NetworkSession
 import icq.settings.SettingsLocator
 import icq.theme.StatusSprite
 
@@ -50,9 +48,11 @@ fun ContactsScreen(
     onOpenLog: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
+    val session = NetworkSession
+    val groups = session.groups
     val expanded = remember {
         mutableStateMapOf<String, Boolean>().apply {
-            FakeRoster.groups.forEach { put(it.id, it.expanded) }
+            groups.forEach { put(it.id, it.expanded) }
         }
     }
 
@@ -64,56 +64,66 @@ fun ContactsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(Color(0xFF0A1520))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val stColor = when (session.state) {
+                ConnectionState.Connected -> Color(0xFF6BCB77)
+                ConnectionState.Connecting -> Accent
+                ConnectionState.Error -> Color(0xFFE86A5A)
+                ConnectionState.Disconnected -> Muted
+            }
+            Text(
+                text = session.statusText,
+                color = stColor,
+                fontSize = 11.sp,
+                modifier = Modifier.weight(1f),
+            )
+            session.lastError?.let { err ->
+                Text(text = err, color = Color(0xFFE86A5A), fontSize = 10.sp)
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
                 .background(HeaderBg)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val me = when (val s = SettingsLocator.settings) {
-                is PersistentSettingsStore -> s.current
-                is InMemorySettingsStore -> s.current
-                else -> SettingsLocator.current()
-            }
+            val me = SettingsLocator.current()
             StatusSprite(status = me.status, size = 16.dp)
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = me.displayName.ifBlank { "ZombiQ" },
                     color = Accent,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "Contacts",
+                    text = me.statusText.ifBlank { me.status.name },
                     color = Muted,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                 )
             }
         }
 
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            FakeRoster.groups.forEach { group ->
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            groups.forEach { group ->
+                val isOpen = expanded[group.id] != false
                 item(key = "g-${group.id}") {
                     GroupHeader(
                         group = group,
-                        expanded = expanded[group.id] == true,
-                        onToggle = {
-                            expanded[group.id] = !(expanded[group.id] ?: true)
-                        },
+                        expanded = isOpen,
+                        onToggle = { expanded[group.id] = !isOpen },
                     )
                 }
-                if (expanded[group.id] == true) {
+                if (isOpen) {
                     items(group.contacts, key = { it.id }) { contact ->
-                        ContactRow(
-                            contact = contact,
-                            onClick = { onOpenChat(contact) },
-                        )
-                        HorizontalDivider(color = Color(0xFF1A3048), thickness = 0.5.dp)
+                        ContactRow(contact = contact, onClick = { onOpenChat(contact) })
+                        HorizontalDivider(color = Color(0x22112233))
                     }
                 }
             }
@@ -123,23 +133,16 @@ fun ContactsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(HeaderBg)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onOpenPack) {
-                Text("Smileys", color = Accent, fontSize = 12.sp)
-            }
-            TextButton(onClick = onOpenAtlas) {
-                Text("Theme", color = Accent, fontSize = 12.sp)
-            }
-            TextButton(onClick = onOpenSettings) {
-                Text("Settings", color = Accent, fontSize = 12.sp)
-            }
-            TextButton(onClick = onOpenLog) {
-                Text("Log", color = Accent, fontSize = 12.sp)
-            }
-            TextButton(onClick = onSignOut) {
-                Text("Sign out", color = Muted, fontSize = 12.sp)
+            TextButton(onClick = onOpenSettings) { Text("⚙", color = Accent) }
+            TextButton(onClick = onOpenLog) { Text("Log", color = Accent) }
+            TextButton(onClick = onOpenPack) { Text("Smileys", color = Accent) }
+            TextButton(onClick = onOpenAtlas) { Text("Theme", color = Accent) }
+            Spacer(modifier = Modifier.weight(1f))
+            TextButton(onClick = { NetworkSession.disconnect(); onSignOut() }) {
+                Text("Out", color = Color(0xFFE86A5A))
             }
         }
     }
@@ -164,7 +167,12 @@ private fun GroupHeader(
     ) {
         Text(text = if (expanded) "▼" else "▶", color = Accent, fontSize = 10.sp)
         Spacer(modifier = Modifier.width(8.dp))
-        Text(text = group.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(
+            text = group.title,
+            color = Color.White,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+        )
         Spacer(modifier = Modifier.weight(1f))
         Text(text = "$online/${group.contacts.size}", color = Muted, fontSize = 12.sp)
     }

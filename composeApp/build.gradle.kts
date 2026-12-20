@@ -44,6 +44,7 @@ kotlin {
             implementation(compose.components.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -51,7 +52,6 @@ kotlin {
     }
 }
 
-// Restore committed debug keystore from base64 (same signature on every machine/CI)
 val debugKeystoreFile = file("keystore/zombiq-debug.jks")
 if (!debugKeystoreFile.exists()) {
     val b64 = file("keystore/zombiq-debug.jks.b64")
