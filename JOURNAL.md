@@ -10,15 +10,13 @@
 
 ## Сделано
 
-### Сокет-стек + шифр (loopback)
-- Android: **PBKDF2-HMAC-SHA256 + AES-GCM**
-- `FrameCodec` — кадры length-prefix
-- `BytePipe` — in-process duplex (заготовка под TCP)
-- `EncryptedLoopbackProtocol` — AUTH/MSG/ACK в шифре
-- Режим по умолчанию: `EncryptedLoopback` (можно `PlainMock`)
-- Внешний TCP-host — без смены UI, замена pipe
+### Бренд-иконки
+- Лаунчер: лого «Неоновый ЗомбиQ-цветок» → `@mipmap/ic_launcher`
+- Статусы Available / Away / Busy / N/A / Offline — неоновые PNG
+- Старый ICQ-атлас — для прочих статусов
+- `tools/sync_brand_assets.py` + `assets/brand/*.b64` в CI
 
-### Темы / протокол-события / GIF / диск / CI
+### Сокет-стек + AES-GCM, темы, GIF, диск, CI
 - Как раньше
 
 ---
@@ -27,12 +25,7 @@
 
 | # | Задача |
 |---|--------|
-| 1 | TCP к реальному host:port |
+| 1 | Проверка APK (лаунчер + статусы) |
 | 2 | GIF в пикере |
-| 3 | Полные .res-оболочки |
-| 4 | iOS CryptoKit |
-| 5 | Release / Ads |
-
-## Log-коды
-
-`CRYPTO_AUTH`, `CRYPTO_OK`, `CRYPTO_SEND`, `ACK`, `502`, `CRYPTO_DECRYPT`
+| 3 | TCP host |
+| 4 | .res-хром |
