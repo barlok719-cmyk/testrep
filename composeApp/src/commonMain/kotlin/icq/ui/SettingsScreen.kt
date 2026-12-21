@@ -3,7 +3,6 @@ package icq.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,9 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,14 +37,9 @@ import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
 import icq.settings.SettingsStore
 import icq.settings.UserSettings
-import icq.theme.IcStatus
+import icq.theme.BuiltinSkins
 import icq.theme.StatusSprite
-
-private val Bg = Color(0xFF0D1B2A)
-private val HeaderBg = Color(0xFF1B3A5F)
-private val Card = Color(0xFF152A40)
-private val Accent = Color(0xFF7EB5E6)
-private val Muted = Color(0xFF8BA3B8)
+import icq.theme.appSkin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -53,6 +47,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     store: SettingsStore = SettingsLocator.settings,
 ) {
+    val skin = appSkin
     val live: UserSettings = when (store) {
         is PersistentSettingsStore -> store.current
         is InMemorySettingsStore -> store.current
@@ -65,120 +60,114 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Bg)
+            .background(skin.background)
             .verticalScroll(rememberScrollState()),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(HeaderBg)
+                .background(skin.header)
                 .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onBack) {
-                Text("←", color = Accent, fontSize = 18.sp)
+                Text("←", color = skin.accent, fontSize = 18.sp)
             }
-            Text(
-                "Настройки",
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-            )
+            Text("Настройки", color = skin.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp)
-                .background(Card, RoundedCornerShape(8.dp))
+                .background(skin.surface, RoundedCornerShape(8.dp))
                 .padding(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusSprite(status = live.status, size = 20.dp)
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    live.displayName.ifBlank { "—" },
-                    color = Color.White,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 16.sp,
-                )
-            }
-            if (live.statusText.isNotBlank()) {
-                Text(
-                    live.statusText,
-                    color = Muted,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 4.dp, start = 30.dp),
-                )
+                Text(live.displayName.ifBlank { "—" }, color = skin.onBackground, fontWeight = FontWeight.Medium, fontSize = 16.sp)
             }
         }
 
-        Text("Имя", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
+        Text("Оболочка (тема)", color = skin.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
+
+        BuiltinSkins.all.forEach { option ->
+            val selected = live.skinId == option.id
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .background(if (selected) option.header else skin.surface, RoundedCornerShape(8.dp))
+                    .border(if (selected) 2.dp else 1.dp, if (selected) option.accent else skin.muted.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                    .clickable { store.update { it.copy(skinId = option.id) } }
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(modifier = Modifier.weight(1f)) {
+                    Spacer(Modifier.width(14.dp).height(14.dp).background(option.header, RoundedCornerShape(3.dp)))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(Modifier.width(14.dp).height(14.dp).background(option.accent, RoundedCornerShape(3.dp)))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(Modifier.width(14.dp).height(14.dp).background(option.background, RoundedCornerShape(3.dp)))
+                }
+                Column(modifier = Modifier.weight(2f)) {
+                    Text(option.name, color = skin.onBackground, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                    Text(option.description, color = skin.muted, fontSize = 11.sp)
+                }
+                if (selected) Text("✓", color = option.accent, fontSize = 16.sp)
+            }
+        }
+
+        Text("Имя", color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
         BasicTextField(
             value = nameDraft,
             onValueChange = { nameDraft = it },
-            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-            cursorBrush = SolidColor(Accent),
+            textStyle = TextStyle(color = skin.onBackground, fontSize = 14.sp),
+            cursorBrush = SolidColor(skin.accent),
             singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .height(42.dp)
-                .background(Card, RoundedCornerShape(6.dp))
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(skin.fieldBg, RoundedCornerShape(6.dp)).padding(12.dp),
         )
+        TextButton(onClick = { store.update { it.copy(displayName = nameDraft.trim().ifBlank { it.displayName }) } }) {
+            Text("Сохранить имя", color = skin.accent)
+        }
 
-        Text("Текст статуса", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
+        Text("Текст статуса", color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
         BasicTextField(
             value = textDraft,
             onValueChange = { textDraft = it },
-            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-            cursorBrush = SolidColor(Accent),
+            textStyle = TextStyle(color = skin.onBackground, fontSize = 14.sp),
+            cursorBrush = SolidColor(skin.accent),
             singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .height(42.dp)
-                .background(Card, RoundedCornerShape(6.dp))
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(skin.fieldBg, RoundedCornerShape(6.dp)).padding(12.dp),
         )
+        TextButton(onClick = { store.update { it.copy(statusText = textDraft) } }) {
+            Text("Сохранить текст", color = skin.accent)
+        }
 
-        Text("Статус", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Text("Статус", color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
+        FlowRow(modifier = Modifier.padding(horizontal = 12.dp)) {
             UserSettings.selectableStatuses.forEach { st ->
-                val selected = live.status == st
-                val border = if (selected) Accent else Color(0xFF2A3A4A)
-                Row(
-                    modifier = Modifier
-                        .border(1.dp, border, RoundedCornerShape(6.dp))
-                        .background(if (selected) Color(0xFF1A3050) else Card, RoundedCornerShape(6.dp))
+                val sel = live.status == st
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(4.dp)
+                        .background(if (sel) skin.header else skin.surface, RoundedCornerShape(8.dp))
                         .clickable { store.update { it.copy(status = st) } }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(8.dp),
                 ) {
-                    StatusSprite(status = st, size = 14.dp)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(st.name, color = if (selected) Accent else Color.White, fontSize = 12.sp)
+                    StatusSprite(status = st, size = 24.dp)
+                    Text(st.name, color = skin.muted, fontSize = 10.sp)
                 }
             }
         }
 
-        TextButton(
-            onClick = {
-                store.update {
-                    it.copy(
-                        displayName = nameDraft.trim().ifBlank { it.displayName },
-                        statusText = textDraft.trim(),
-                    )
-                }
-            },
+        Text(
+            "Спрайты ICQ общие. Полные .res-скины — позже.",
+            color = skin.muted,
+            fontSize = 11.sp,
             modifier = Modifier.padding(12.dp),
-        ) {
-            Text("Сохранить имя и текст", color = Accent)
-        }
+        )
     }
 }
