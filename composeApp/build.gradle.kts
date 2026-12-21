@@ -1,3 +1,4 @@
+import java.util.Base64
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -60,7 +61,7 @@ if (!debugKeystoreFile.exists()) {
     if (b64.exists()) {
         debugKeystoreFile.parentFile?.mkdirs()
         debugKeystoreFile.writeBytes(
-            java.util.Base64.getDecoder().decode(
+            Base64.getDecoder().decode(
                 b64.readText().filter { !it.isWhitespace() }
             )
         )
@@ -75,8 +76,8 @@ android {
         applicationId = "icq.classic.remake"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
