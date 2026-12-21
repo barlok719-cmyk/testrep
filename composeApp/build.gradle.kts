@@ -1,4 +1,3 @@
-import java.util.Base64
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -55,19 +54,6 @@ kotlin {
     }
 }
 
-val debugKeystoreFile = file("keystore/zombiq-debug.jks")
-if (!debugKeystoreFile.exists()) {
-    val b64 = file("keystore/zombiq-debug.jks.b64")
-    if (b64.exists()) {
-        debugKeystoreFile.parentFile?.mkdirs()
-        debugKeystoreFile.writeBytes(
-            Base64.getDecoder().decode(
-                b64.readText().filter { !it.isWhitespace() }
-            )
-        )
-    }
-}
-
 android {
     namespace = "icq.classic.remake"
     compileSdk = 35
@@ -83,23 +69,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-
-    signingConfigs {
-        create("debugShared") {
-            storeFile = file("keystore/zombiq-debug.jks")
-            storePassword = "zombiqdebug"
-            keyAlias = "zombiq"
-            keyPassword = "zombiqdebug"
-        }
-    }
     buildFeatures {
         compose = true
     }
-    buildTypes {
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("debugShared")
-        }
-    }
+    // Default Android debug keystore (shared .jks in repo was corrupted).
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
