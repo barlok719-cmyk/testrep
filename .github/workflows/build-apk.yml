@@ -48,12 +48,16 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install Pillow
 
-      - name: Generate theme atlas, pack preview, GIF assets
+      - name: Generate theme atlas, brand icons, pack, GIF
         run: |
           set -e
           python3 tools/extract_res.py ICQ_eng-spaces.im.jar -o assets
           python3 tools/build_atlas.py
           python3 tools/sync_compose_resources.py
+          python3 tools/generate_status_icons.py
+          if [ -f tools/sync_brand_assets.py ]; then
+            python3 tools/sync_brand_assets.py || true
+          fi
           if [ -f "Smiles for ICQ.zip" ] || [ -f "Smiles_for_ICQ.zip" ]; then
             python3 tools/unpack_smiles_pack.py
             python3 tools/build_pack_preview_atlas.py
