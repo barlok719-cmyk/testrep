@@ -15,13 +15,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-/**
- * Facade for UI. Protocol work lives in [ChatProtocol] (mock now, real later).
- */
 object NetworkSession {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log get() = LogLocator.logger
-    private val protocol: ChatProtocol = MockChatProtocol()
+    private var mode: NetworkMode = NetworkMode.EncryptedLoopback
+    private var protocol: ChatProtocol = EncryptedLoopbackProtocol()
 
     var state by mutableStateOf(ConnectionState.Disconnected)
         private set
@@ -47,7 +45,7 @@ object NetworkSession {
             is ProtocolEvent.AuthOk -> {
                 signedUin = event.uin
                 state = ConnectionState.Connected
-                statusText = "В сети (протокол) · $signedUin"
+                statusText = "В сети · ${mode.name} · $signedUin"
                 groups = FakeRoster.groups
             }
             is ProtocolEvent.AuthFail -> {
@@ -64,7 +62,15 @@ object NetworkSession {
                 )
             }
             is ProtocolEvent.Presence -> {
-                applyPresence(event.contactId, event.status, event.statusText)
+                groups = groups.map { g ->
+                    g.copy(
+                        contacts = g.contacts.map { c ->
+                            if (c.id == event.contactId) {
+                                c.copy(status = event.status, statusText = event.statusText)
+                            } else c
+                        },
+                    )
+                }
             }
             is ProtocolEvent.IncomingMessage -> {
                 ChatLocator.messages.appendIncoming(event.contactId, event.text)
@@ -83,31 +89,13 @@ object NetworkSession {
         }
     }
 
-    private fun applyPresence(
-        contactId: String,
-        status: icq.theme.IcStatus,
-        statusText: String,
-    ) {
-        groups = groups.map { g ->
-            g.copy(
-                contacts = g.contacts.map { c ->
-                    if (c.id == contactId) {
-                        c.copy(status = status, statusText = statusText)
-                    } else {
-                        c
-                    }
-                },
-            )
-        }
-    }
-
     suspend fun connect(uin: String, password: String): Boolean {
         state = ConnectionState.Connecting
         statusText = "Подключение…"
         lastError = null
         log.info(
             where = "NetworkSession.connect",
-            message = "Подключение (протокол mock)",
+            message = "Подключение (${mode.name})",
             code = "NET_CONNECT",
             detail = "uin=${uin.ifBlank { "(empty)" }}",
         )
@@ -152,6 +140,24 @@ object NetworkSession {
                 }
             }
         }
+    }
+
+    fun useMode(newMode: NetworkMode) {
+        if (state == ConnectionState.Connected || state == ConnectionState.Connecting) {
+            disconnect()
+        }
+        mode = newMode
+        protocol = when (newMode) {
+            NetworkMode.EncryptedLoopback -> EncryptedLoopbackProtocol()
+            NetworkMode.PlainMock -> MockChatProtocol()
+        }
+        protocol.setListener { event -> handleEvent(event) }
+        log.info(
+            where = "NetworkSession.useMode",
+            message = "Режим сети",
+            code = "NET_MODE",
+            detail = newMode.name,
+        )
     }
 
     fun contactById(id: String): Contact? =
