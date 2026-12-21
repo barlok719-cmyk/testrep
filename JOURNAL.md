@@ -10,17 +10,17 @@
 
 ## Сделано
 
+### Темы / оболочки
+- `AppSkin` + 4 оболочки: Classic Dark, ICQ Blue, Graphite, Night Green
+- Выбор в **Настройки**; `skinId` на диске
+- `LocalAppSkin` — Contacts, Chat, SignIn, Settings
+- Спрайты ICQ общие; полные .res-скины позже
+
 ### Расширенный протокол (mock)
-- `ProtocolEvent` / `ProtocolCommand` — кадры (auth, roster, presence, msg, ACK, error)
-- `ChatProtocol` + `MockChatProtocol` — login, send+ACK, авто-ответ, presence ~8–15с
-- `NetworkSession` — фасад; UI без ломающих правок
-- Шифрование **позже** — обёртка над payload
+- Кадры, ACK, presence, NetworkSession-фасад
 
-### GIF-смайлы (Android)
-- Coil + `PackAnimatedSmile`
-
-### Mock-сеть / UI / диск / CI
-- Как раньше: история, настройки, Log, APK, debug-ключ
+### GIF / сеть / диск / CI
+- Как раньше
 
 ---
 
@@ -28,16 +28,9 @@
 
 | # | Задача |
 |---|--------|
-| 1 | Темы/оболочки |
-| 2 | Реальный сокет + шифр (вместо MockChatProtocol) |
-| 3 | GIF в пикере |
-| 4 | applicationId / release-подпись |
+| 1 | Реальный сокет + шифр |
+| 2 | GIF в пикере |
+| 3 | Полные .res-оболочки (картинки хрома) |
+| 4 | applicationId / release |
 | 5 | iOS |
 | 6 | Yandex Ads |
-
----
-
-## Заметки
-
-- Log: `AUTH_OK`, `ACK`, `MSG_IN`, `PRESENCE`, иногда `502`
-- Статусы контактов на списке меняются сами (presence)

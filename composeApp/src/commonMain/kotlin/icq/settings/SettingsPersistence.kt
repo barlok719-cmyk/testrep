@@ -12,12 +12,14 @@ class NoOpSettingsPersistence : SettingsPersistence {
     override fun save(settings: UserSettings) = Unit
 }
 
+/** Tiny JSON including skinId. */
 object SettingsJsonCodec {
     fun encode(s: UserSettings): String {
         val name = escape(s.displayName)
         val text = escape(s.statusText)
         val st = s.status.resourceName
-        return """{"name":"$name","status":"$st","text":"$text"}"""
+        val skin = escape(s.skinId)
+        return """{"name":"$name","status":"$st","text":"$text","skin":"$skin"}"""
     }
 
     fun decode(raw: String): UserSettings? {
@@ -26,12 +28,18 @@ object SettingsJsonCodec {
         val name = stringField(t, "name") ?: return null
         val statusName = stringField(t, "status") ?: IcStatus.Available.resourceName
         val text = stringField(t, "text") ?: ""
+        val skin = stringField(t, "skin") ?: "classic_dark"
         val status = IcStatus.fromResourceName(statusName) ?: IcStatus.Available
-        return UserSettings(displayName = name, status = status, statusText = text)
+        return UserSettings(
+            displayName = name,
+            status = status,
+            statusText = text,
+            skinId = skin,
+        )
     }
 
     private fun stringField(obj: String, key: String): String? {
-        val re = Regex("\"$key\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"")
+        val re = Regex("\"$key\"\\s*:\\s*\"((?:\\.|[^\"\\])*)\"")
         val m = re.find(obj) ?: return null
         return unescape(m.groupValues[1])
     }
