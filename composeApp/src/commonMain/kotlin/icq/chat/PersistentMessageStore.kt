@@ -59,8 +59,8 @@ class PersistentMessageStore(
 
     private fun loadFromDisk() {
         try {
-            val raw = persistence.readText()
-            if (raw.isNullOrBlank()) {
+            val map = persistence.load()
+            if (map.isEmpty()) {
                 log.info(
                     where = "PersistentMessageStore",
                     message = "Нет файла истории",
@@ -68,7 +68,6 @@ class PersistentMessageStore(
                 )
                 return
             }
-            val map: Map<String, List<ChatMessage>> = MessageJsonCodec.decode(raw)
             for (entry in map.entries) {
                 memory.replaceThread(entry.key, entry.value)
             }
@@ -94,9 +93,7 @@ class PersistentMessageStore(
 
     private fun flush() {
         try {
-            val all: Map<String, List<ChatMessage>> = memory.exportAll()
-            val encoded: String = MessageJsonCodec.encode(all)
-            persistence.writeText(encoded)
+            persistence.save(memory.exportAll())
             log.info(
                 where = "PersistentMessageStore",
                 message = "История сохранена",
