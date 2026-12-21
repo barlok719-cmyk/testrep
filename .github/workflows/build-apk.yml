@@ -55,6 +55,7 @@ jobs:
           python3 tools/build_atlas.py
           python3 tools/sync_compose_resources.py
           python3 tools/generate_status_icons.py
+          python3 tools/generate_launcher_icon.py
           if [ -f tools/sync_brand_assets.py ]; then
             python3 tools/sync_brand_assets.py || true
           fi
@@ -63,8 +64,8 @@ jobs:
             python3 tools/build_pack_preview_atlas.py
             python3 tools/sync_smile_gifs_android.py
           fi
-          ls -la composeApp/src/commonMain/composeResources/drawable/
-          ls composeApp/src/androidMain/assets/smiles 2>/dev/null | wc -l || true
+          ls -la composeApp/src/commonMain/composeResources/drawable/ | head
+          ls composeApp/src/androidMain/res/mipmap-xxhdpi/ || true
 
       - name: Setup Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
@@ -80,7 +81,7 @@ jobs:
         if: failure()
         run: |
           echo "=== Kotlin e: lines ==="
-          grep -E '^e: |e: file://' /tmp/gradle-build.log || true
+          grep -E '^e: |e: file://|error:' /tmp/gradle-build.log || true
           tail -n 80 /tmp/gradle-build.log || true
 
       - name: Upload APK
