@@ -10,16 +10,15 @@
 
 ## Сделано
 
-### Темы / оболочки
-- `AppSkin` + 4 оболочки: Classic Dark, ICQ Blue, Graphite, Night Green
-- Выбор в **Настройки**; `skinId` на диске
-- `LocalAppSkin` — Contacts, Chat, SignIn, Settings
-- Спрайты ICQ общие; полные .res-скины позже
+### Сокет-стек + шифр (loopback)
+- Android: **PBKDF2-HMAC-SHA256 + AES-GCM**
+- `FrameCodec` — кадры length-prefix
+- `BytePipe` — in-process duplex (заготовка под TCP)
+- `EncryptedLoopbackProtocol` — AUTH/MSG/ACK в шифре
+- Режим по умолчанию: `EncryptedLoopback` (можно `PlainMock`)
+- Внешний TCP-host — без смены UI, замена pipe
 
-### Расширенный протокол (mock)
-- Кадры, ACK, presence, NetworkSession-фасад
-
-### GIF / сеть / диск / CI
+### Темы / протокол-события / GIF / диск / CI
 - Как раньше
 
 ---
@@ -28,9 +27,12 @@
 
 | # | Задача |
 |---|--------|
-| 1 | Реальный сокет + шифр |
+| 1 | TCP к реальному host:port |
 | 2 | GIF в пикере |
-| 3 | Полные .res-оболочки (картинки хрома) |
-| 4 | applicationId / release |
-| 5 | iOS |
-| 6 | Yandex Ads |
+| 3 | Полные .res-оболочки |
+| 4 | iOS CryptoKit |
+| 5 | Release / Ads |
+
+## Log-коды
+
+`CRYPTO_AUTH`, `CRYPTO_OK`, `CRYPTO_SEND`, `ACK`, `502`, `CRYPTO_DECRYPT`
