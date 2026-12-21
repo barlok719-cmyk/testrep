@@ -14,7 +14,7 @@ import org.jetbrains.compose.resources.imageResource
 
 /**
  * Loads theme atlases from composeResources/drawable.
- * Run tools/sync_compose_resources.py then Gradle so Res.drawable.* is generated.
+ * StatusSprite lives in StatusSprite.kt (neon icons + atlas fallback).
  */
 object AtlasBitmaps {
     @Composable
@@ -45,14 +45,4 @@ fun EmoticonSprite(
     val bitmap = rememberEmoticonAtlas()
     val frame = remember(index) { IcAtlas.emoticon(index) }
     AtlasSprite(atlas = bitmap, frame = frame, modifier = modifier, size = size)
-}
-
-@Composable
-fun StatusSprite(
-    status: IcStatus,
-    modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
-) {
-    val bitmap = rememberStatusAtlas()
-    AtlasSprite(atlas = bitmap, frame = status.frame, modifier = modifier, size = size)
 }

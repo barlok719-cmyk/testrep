@@ -61,11 +61,17 @@ class PersistentMessageStore(
         try {
             val raw = persistence.readText()
             if (raw.isNullOrBlank()) {
-                log.info("PersistentMessageStore", "Нет файла истории", code = "CHAT_LOAD_EMPTY")
+                log.info(
+                    where = "PersistentMessageStore",
+                    message = "Нет файла истории",
+                    code = "CHAT_LOAD_EMPTY",
+                )
                 return
             }
-            val map = MessageJsonCodec.decode(raw)
-            map.forEach { (cid, msgs) -> memory.replaceThread(cid, msgs) }
+            val map: Map<String, List<ChatMessage>> = MessageJsonCodec.decode(raw)
+            for (entry in map.entries) {
+                memory.replaceThread(entry.key, entry.value)
+            }
             log.info(
                 where = "PersistentMessageStore",
                 message = "История загружена",
@@ -77,7 +83,7 @@ class PersistentMessageStore(
                 where = "PersistentMessageStore",
                 message = "Ошибка загрузки истории",
                 code = "CHAT_LOAD_ERR",
-                detail = e.message,
+                detail = e.message ?: e.toString(),
             )
         }
     }
@@ -88,15 +94,20 @@ class PersistentMessageStore(
 
     private fun flush() {
         try {
-            val encoded = MessageJsonCodec.encode(memory.exportAll())
+            val all: Map<String, List<ChatMessage>> = memory.exportAll()
+            val encoded: String = MessageJsonCodec.encode(all)
             persistence.writeText(encoded)
-            log.info("PersistentMessageStore", "История сохранена", code = "CHAT_SAVE")
+            log.info(
+                where = "PersistentMessageStore",
+                message = "История сохранена",
+                code = "CHAT_SAVE",
+            )
         } catch (e: Exception) {
             log.error(
                 where = "PersistentMessageStore",
                 message = "Ошибка сохранения",
                 code = "CHAT_SAVE_ERR",
-                detail = e.message,
+                detail = e.message ?: e.toString(),
             )
         }
     }
