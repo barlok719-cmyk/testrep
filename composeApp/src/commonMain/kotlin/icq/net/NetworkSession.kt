@@ -4,26 +4,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import icq.chat.ChatLocator
+import icq.contacts.Contact
 import icq.contacts.FakeRoster
 import icq.log.LogLocator
-import icq.log.error
-import icq.log.httpError
 import icq.log.info
 import icq.log.warn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /**
- * App-wide mock session: connect, roster, send + auto-reply.
- * Separate from MessageStore — network failure must not wipe history.
+ * Facade for UI. Protocol work lives in [ChatProtocol] (mock now, real later).
  */
 object NetworkSession {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log get() = LogLocator.logger
+    private val protocol: ChatProtocol = MockChatProtocol()
 
     var state by mutableStateOf(ConnectionState.Disconnected)
         private set
@@ -38,6 +36,70 @@ object NetworkSession {
         private set
 
     private var signedUin: String = ""
+    private var msgSeq = 0L
+
+    init {
+        protocol.setListener { event -> handleEvent(event) }
+    }
+
+    private fun handleEvent(event: ProtocolEvent) {
+        when (event) {
+            is ProtocolEvent.AuthOk -> {
+                signedUin = event.uin
+                state = ConnectionState.Connected
+                statusText = "В сети (протокол) · $signedUin"
+                groups = FakeRoster.groups
+            }
+            is ProtocolEvent.AuthFail -> {
+                state = ConnectionState.Error
+                statusText = "Ошибка входа"
+                lastError = event.message
+            }
+            is ProtocolEvent.RosterSnapshot -> {
+                log.info(
+                    where = "NetworkSession",
+                    message = "Ростер",
+                    code = "ROSTER",
+                    detail = "groups=${event.groupCount} contacts=${event.contactCount}",
+                )
+            }
+            is ProtocolEvent.Presence -> {
+                applyPresence(event.contactId, event.status, event.statusText)
+            }
+            is ProtocolEvent.IncomingMessage -> {
+                ChatLocator.messages.appendIncoming(event.contactId, event.text)
+            }
+            is ProtocolEvent.DeliveryAck -> {
+                log.info(
+                    where = "NetworkSession",
+                    message = "Доставлено",
+                    code = "ACK",
+                    detail = event.clientMsgId,
+                )
+            }
+            is ProtocolEvent.ServerError -> {
+                lastError = "${event.code} ${event.message}"
+            }
+        }
+    }
+
+    private fun applyPresence(
+        contactId: String,
+        status: icq.theme.IcStatus,
+        statusText: String,
+    ) {
+        groups = groups.map { g ->
+            g.copy(
+                contacts = g.contacts.map { c ->
+                    if (c.id == contactId) {
+                        c.copy(status = status, statusText = statusText)
+                    } else {
+                        c
+                    }
+                },
+            )
+        }
+    }
 
     suspend fun connect(uin: String, password: String): Boolean {
         state = ConnectionState.Connecting
@@ -45,49 +107,30 @@ object NetworkSession {
         lastError = null
         log.info(
             where = "NetworkSession.connect",
-            message = "Подключение (mock)",
+            message = "Подключение (протокол mock)",
             code = "NET_CONNECT",
             detail = "uin=${uin.ifBlank { "(empty)" }}",
         )
-
-        delay(600)
-
-        if (password == "fail") {
-            state = ConnectionState.Error
-            statusText = "Ошибка входа"
-            lastError = "Неверный пароль (mock)"
-            log.error(
-                where = "NetworkSession.connect",
-                message = "Ошибка входа",
-                code = "401",
-                detail = "password=fail",
-            )
-            return false
+        return when (val r = protocol.login(uin, password)) {
+            is NetResult.Ok -> true
+            is NetResult.Err -> {
+                if (state != ConnectionState.Error) {
+                    state = ConnectionState.Error
+                    statusText = "Ошибка"
+                    lastError = r.message
+                }
+                false
+            }
         }
-
-        signedUin = uin.ifBlank { "guest" }
-        delay(300)
-        groups = FakeRoster.groups
-        state = ConnectionState.Connected
-        statusText = "В сети (mock) · $signedUin"
-        log.info(
-            where = "NetworkSession.connect",
-            message = "Сессия открыта",
-            code = "NET_OK",
-            detail = "contacts=${groups.sumOf { it.contacts.size }}",
-        )
-        return true
     }
 
     fun disconnect() {
+        protocol.logout()
         state = ConnectionState.Disconnected
         statusText = "Не в сети"
         signedUin = ""
-        log.info(
-            where = "NetworkSession.disconnect",
-            message = "Отключено",
-            code = "NET_OFF",
-        )
+        groups = FakeRoster.groups
+        log.info(where = "NetworkSession.disconnect", message = "Отключено", code = "NET_OFF")
     }
 
     fun sendMessage(contactId: String, text: String) {
@@ -100,44 +143,17 @@ object NetworkSession {
             )
             return
         }
+        val clientMsgId = "c-${++msgSeq}-${Random.nextInt(1000, 9999)}"
         scope.launch {
-            delay(200 + Random.nextLong(0, 400))
-            if (Random.nextInt(100) < 12) {
-                log.httpError(
-                    where = "NetworkSession.send",
-                    status = 502,
-                    message = "Сервер недоступен (mock)",
-                    detail = "contactId=$contactId",
-                )
-                lastError = "502 Bad Gateway (mock)"
-                return@launch
+            when (val r = protocol.sendText(contactId, text, clientMsgId)) {
+                is NetResult.Ok -> Unit
+                is NetResult.Err -> {
+                    lastError = "${r.code} ${r.message}"
+                }
             }
-            log.info(
-                where = "NetworkSession.send",
-                message = "Доставлено (mock)",
-                code = "NET_SENT",
-                detail = "contactId=$contactId len=${text.length}",
-            )
-            delay(500 + Random.nextLong(0, 900))
-            val reply = mockReply(text)
-            ChatLocator.messages.appendIncoming(contactId, reply)
-            log.info(
-                where = "NetworkSession.reply",
-                message = "Входящий ответ (mock)",
-                code = "NET_REPLY",
-                detail = "contactId=$contactId",
-            )
         }
     }
 
-    private fun mockReply(outgoing: String): String {
-        val t = outgoing.lowercase()
-        return when {
-            ":)" in t || ":-)" in t -> ":-) тоже рад!"
-            "привет" in t || "hello" in t || "hi" in t -> "Привет! (mock-сервер)"
-            "пинг" in t || "ping" in t -> "pong"
-            t.length < 4 -> "ок"
-            else -> "Принято: ${outgoing.take(40)}${if (outgoing.length > 40) "…" else ""}"
-        }
-    }
+    fun contactById(id: String): Contact? =
+        groups.asSequence().flatMap { it.contacts.asSequence() }.find { it.id == id }
 }

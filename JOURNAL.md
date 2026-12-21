@@ -1,6 +1,6 @@
 # Журнал проекта — ZombiQ
 
-**Последнее обновление:** 20 декабря 2026
+**Последнее обновление:** 21 декабря 2026
 
 ## Цель
 
@@ -10,19 +10,17 @@
 
 ## Сделано
 
-### GIF-смайлы в чате (Android)
-- Coil + GIF из `androidMain/assets/smiles/` (210, sync из пакета)
-- `PackAnimatedSmile` expect/actual; иначе статический атлас
-- `MessageContent` — анимация; пикер пока на превью-атласе
+### Расширенный протокол (mock)
+- `ProtocolEvent` / `ProtocolCommand` — кадры (auth, roster, presence, msg, ACK, error)
+- `ChatProtocol` + `MockChatProtocol` — login, send+ACK, авто-ответ, presence ~8–15с
+- `NetworkSession` — фасад; UI без ломающих правок
+- Шифрование **позже** — обёртка над payload
 
-### Mock-сеть
-- `NetworkSession`: connect, send, ~12% 502, авто-ответ
+### GIF-смайлы (Android)
+- Coil + `PackAnimatedSmile`
 
-### Инфра / данные / UI
-- KMP, CI APK, общий debug-ключ, safeDrawing, диск, Log, экраны
-
-### Реклама
-- Заготовка без Yandex SDK
+### Mock-сеть / UI / диск / CI
+- Как раньше: история, настройки, Log, APK, debug-ключ
 
 ---
 
@@ -30,18 +28,16 @@
 
 | # | Задача |
 |---|--------|
-| 1 | Переустановка один раз при смене debug-ключа |
-| 2 | Реальный/расширенный протокол |
-| 3 | Полноценные темы/оболочки |
-| 4 | GIF и в пикере (опционально) |
-| 5 | applicationId / брендинг |
-| 6 | Release-подпись |
-| 7 | iOS GIF / сборка |
-| 8 | Yandex Ads |
+| 1 | Темы/оболочки |
+| 2 | Реальный сокет + шифр (вместо MockChatProtocol) |
+| 3 | GIF в пикере |
+| 4 | applicationId / release-подпись |
+| 5 | iOS |
+| 6 | Yandex Ads |
 
 ---
 
 ## Заметки
 
-- GIF в git не коммитим — CI: unpack zip → sync_smile_gifs_android.py
-- version 0.1.1 / code 2
+- Log: `AUTH_OK`, `ACK`, `MSG_IN`, `PRESENCE`, иногда `502`
+- Статусы контактов на списке меняются сами (presence)
