@@ -9,13 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import icq.ads.AdBanner
 import icq.ads.AdPlacement
 import icq.ads.AdsLocator
@@ -23,6 +23,9 @@ import icq.contacts.Contact
 import icq.log.LogLocator
 import icq.log.info
 import icq.platform.AppBackHandler
+import icq.settings.SettingsLocator
+import icq.theme.BuiltinSkins
+import icq.theme.LocalAppSkin
 import icq.ui.AtlasGalleryScreen
 import icq.ui.ChatScreen
 import icq.ui.ContactsScreen
@@ -31,18 +34,6 @@ import icq.ui.PackPreviewScreen
 import icq.ui.Screen
 import icq.ui.SettingsScreen
 import icq.ui.SignInScreen
-
-private val AppBg = Color(0xFF0D1B2A)
-
-private val IcColorScheme = darkColorScheme(
-    primary = Color(0xFF7EB5E6),
-    secondary = Color(0xFF4A90C8),
-    background = AppBg,
-    surface = Color(0xFF16213E),
-    onPrimary = Color.White,
-    onBackground = Color(0xFFE8E8E8),
-    onSurface = Color(0xFFE8E8E8),
-)
 
 @Composable
 fun IcApp() {
@@ -74,58 +65,70 @@ fun IcApp() {
         }
     }
 
-    MaterialTheme(colorScheme = IcColorScheme) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-            color = AppBg,
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Column(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    when (screen) {
-                        Screen.SignIn -> SignInScreen(
-                            onContinue = { screen = Screen.Contacts },
-                            onOpenAtlas = { screen = Screen.AtlasGallery },
-                            onOpenPack = { screen = Screen.PackPreview },
-                        )
-                        Screen.Contacts -> ContactsScreen(
-                            onOpenChat = { c ->
-                                chatContact = c
-                                screen = Screen.Chat
-                            },
-                            onOpenPack = { screen = Screen.PackPreview },
-                            onOpenAtlas = { screen = Screen.AtlasGallery },
-                            onSignOut = { screen = Screen.SignIn },
-                            onOpenLog = { screen = Screen.Log },
-                            onOpenSettings = { screen = Screen.Settings },
-                        )
-                        Screen.Chat -> {
-                            val c = chatContact
-                            if (c == null) {
-                                screen = Screen.Contacts
-                            } else {
-                                ChatScreen(
-                                    contact = c,
-                                    onBack = { screen = Screen.Contacts },
-                                )
+    val skin = BuiltinSkins.byId(SettingsLocator.current().skinId)
+    val scheme = darkColorScheme(
+        primary = skin.accent,
+        secondary = skin.header,
+        background = skin.background,
+        surface = skin.surface,
+        onPrimary = skin.onBackground,
+        onBackground = skin.onBackground,
+        onSurface = skin.onBackground,
+    )
+    CompositionLocalProvider(LocalAppSkin provides skin) {
+        MaterialTheme(colorScheme = scheme) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+                color = skin.background,
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(modifier = Modifier.weight(1f).fillMaxSize()) {
+                        when (screen) {
+                            Screen.SignIn -> SignInScreen(
+                                onContinue = { screen = Screen.Contacts },
+                                onOpenAtlas = { screen = Screen.AtlasGallery },
+                                onOpenPack = { screen = Screen.PackPreview },
+                            )
+                            Screen.Contacts -> ContactsScreen(
+                                onOpenChat = { c ->
+                                    chatContact = c
+                                    screen = Screen.Chat
+                                },
+                                onOpenPack = { screen = Screen.PackPreview },
+                                onOpenAtlas = { screen = Screen.AtlasGallery },
+                                onSignOut = { screen = Screen.SignIn },
+                                onOpenLog = { screen = Screen.Log },
+                                onOpenSettings = { screen = Screen.Settings },
+                            )
+                            Screen.Chat -> {
+                                val c = chatContact
+                                if (c == null) {
+                                    screen = Screen.Contacts
+                                } else {
+                                    ChatScreen(
+                                        contact = c,
+                                        onBack = { screen = Screen.Contacts },
+                                    )
+                                }
                             }
+                            Screen.AtlasGallery -> AtlasGalleryScreen(
+                                onBack = { screen = Screen.Contacts },
+                            )
+                            Screen.PackPreview -> PackPreviewScreen(
+                                onBack = { screen = Screen.Contacts },
+                            )
+                            Screen.Log -> LogScreen(
+                                onBack = { screen = Screen.Contacts },
+                            )
+                            Screen.Settings -> SettingsScreen(
+                                onBack = { screen = Screen.Contacts },
+                            )
                         }
-                        Screen.AtlasGallery -> AtlasGalleryScreen(
-                            onBack = { screen = Screen.Contacts },
-                        )
-                        Screen.PackPreview -> PackPreviewScreen(
-                            onBack = { screen = Screen.Contacts },
-                        )
-                        Screen.Log -> LogScreen(
-                            onBack = { screen = Screen.Contacts },
-                        )
-                        Screen.Settings -> SettingsScreen(
-                            onBack = { screen = Screen.Contacts },
-                        )
                     }
+                    AdBanner(manager = ads, placement = AdPlacement.MainBottom)
                 }
-                AdBanner(manager = ads, placement = AdPlacement.MainBottom)
             }
         }
     }
