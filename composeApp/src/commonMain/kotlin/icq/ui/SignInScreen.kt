@@ -31,7 +31,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.net.NetworkSession
-import icq.theme.EmoticonSprite
 import icq.theme.IcStatus
 import icq.theme.StatusSprite
 import kotlinx.coroutines.launch
@@ -63,11 +62,11 @@ fun SignInScreen(
             Text("ZombiQ", fontSize = 42.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7EB5E6))
             Text("Classic ICQ spirit", fontSize = 14.sp, color = Color(0xFF8BA3B8))
             Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0, 1, 2, 3, 4).forEach { EmoticonSprite(index = it, size = 20.dp) }
-                StatusSprite(IcStatus.Available, size = 16.dp)
-                StatusSprite(IcStatus.Away, size = 16.dp)
-                StatusSprite(IcStatus.Busy, size = 16.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusSprite(IcStatus.Available, size = 18.dp)
+                StatusSprite(IcStatus.Away, size = 18.dp)
+                StatusSprite(IcStatus.Busy, size = 18.dp)
+                StatusSprite(IcStatus.Offline, size = 18.dp)
             }
             Spacer(modifier = Modifier.height(24.dp))
             OutlinedTextField(
@@ -83,7 +82,7 @@ fun SignInScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Password (mock: пусто ок, fail = ошибка)") },
+                label = { Text("Password (пусто ок, fail = ошибка)") },
                 singleLine = true,
                 enabled = !busy,
                 visualTransformation = PasswordVisualTransformation(),
@@ -100,19 +99,24 @@ fun SignInScreen(
                     busy = true
                     error = null
                     scope.launch {
-                        val ok = NetworkSession.connect(uin, password)
-                        busy = false
-                        if (ok) onContinue() else error = NetworkSession.lastError ?: "Ошибка входа"
+                        try {
+                            val ok = NetworkSession.connect(uin, password)
+                            busy = false
+                            if (ok) onContinue() else error = NetworkSession.lastError ?: "Ошибка входа"
+                        } catch (t: Throwable) {
+                            busy = false
+                            error = t.message ?: "Crash on connect"
+                        }
                     }
                 },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
-            ) { Text(if (busy) "Подключение…" else "Sign In (mock)") }
-            TextButton(onClick = onOpenPack, enabled = !busy) { Text("Smiley pack (210)") }
+            ) { Text(if (busy) "Подключение…" else "Sign In") }
+            TextButton(onClick = onOpenPack, enabled = !busy) { Text("Smiley pack") }
             TextButton(onClick = onOpenAtlas, enabled = !busy) { Text("Theme atlas") }
             Spacer(modifier = Modifier.height(8.dp))
-            Text("Сеть: mock · ответ ~1с · 502 ~12%", fontSize = 12.sp, color = Color(0xFF6B7C8A))
+            Text("AES-GCM loopback · fail = 401", fontSize = 12.sp, color = Color(0xFF6B7C8A))
         }
     }
 }
