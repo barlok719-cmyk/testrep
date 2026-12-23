@@ -1,5 +1,6 @@
 package icq.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -166,7 +168,13 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
                             .clickable { hint = "Иконка: $name" }
                             .padding(4.dp),
                     ) {
-                        AtlasSprite(atlas = iconsAtlas, frame = frame, size = 24.dp)
+                        if (iconsAtlas != null) {
+                            AtlasSprite(atlas = iconsAtlas, frame = frame, size = 24.dp)
+                        } else {
+                            Canvas(modifier = Modifier.size(24.dp)) {
+                                drawCircle(Color(0xFF7EB5E6), radius = size.minDimension / 2.4f)
+                            }
+                        }
                         Text(name, color = Muted, fontSize = 8.sp)
                     }
                 }
