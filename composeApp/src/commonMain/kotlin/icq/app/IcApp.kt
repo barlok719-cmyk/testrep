@@ -23,6 +23,8 @@ import icq.contacts.Contact
 import icq.log.LogLocator
 import icq.log.info
 import icq.platform.AppBackHandler
+import icq.settings.InMemorySettingsStore
+import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
 import icq.theme.BuiltinSkins
 import icq.theme.LocalAppSkin
@@ -65,7 +67,14 @@ fun IcApp() {
         }
     }
 
-    val skin = BuiltinSkins.byId(SettingsLocator.current().skinId)
+    // Observe mutableStateOf settings so skin change recomposes whole app
+    val store = SettingsLocator.settings
+    val live = when (store) {
+        is PersistentSettingsStore -> store.current
+        is InMemorySettingsStore -> store.current
+        else -> store.get()
+    }
+    val skin = BuiltinSkins.byId(live.skinId)
     val scheme = darkColorScheme(
         primary = skin.accent,
         secondary = skin.header,

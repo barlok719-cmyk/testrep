@@ -11,12 +11,24 @@ data class UserSettings(
     companion object {
         val Default = UserSettings()
 
+        /** Only main classic statuses in pickers (no social extras). */
         val selectableStatuses: List<IcStatus> = listOf(
             IcStatus.Available,
+            IcStatus.FreeForChat,
             IcStatus.Away,
-            IcStatus.Busy,
             IcStatus.Na,
+            IcStatus.Busy,
+            IcStatus.Occupied,
+            IcStatus.Dnd,
+            IcStatus.Invisible,
             IcStatus.Offline,
+            IcStatus.Lunch,
+            IcStatus.Depression,
+            IcStatus.Angry,
+            IcStatus.AtHome,
+            IcStatus.AtWork,
+            IcStatus.Sick,
+            IcStatus.Meeting,
         )
     }
 }

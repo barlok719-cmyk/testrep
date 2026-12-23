@@ -20,13 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -84,14 +83,27 @@ fun SettingsScreen(
                 .padding(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusSprite(status = live.status, size = 20.dp)
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(live.displayName.ifBlank { "—" }, color = skin.onBackground, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                StatusSprite(status = live.status, size = 36.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        live.displayName.ifBlank { "—" },
+                        color = skin.onBackground,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 16.sp,
+                    )
+                    Text(live.status.labelRu, color = skin.muted, fontSize = 13.sp)
+                }
             }
         }
 
-        Text("Оболочка (тема)", color = skin.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
+        Text(
+            "Оболочка (тема)",
+            color = skin.muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp),
+        )
 
         BuiltinSkins.all.forEach { option ->
             val selected = live.skinId == option.id
@@ -100,7 +112,11 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
                     .background(if (selected) option.header else skin.surface, RoundedCornerShape(8.dp))
-                    .border(if (selected) 2.dp else 1.dp, if (selected) option.accent else skin.muted.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                    .border(
+                        if (selected) 2.dp else 1.dp,
+                        if (selected) option.accent else skin.muted.copy(alpha = 0.3f),
+                        RoundedCornerShape(8.dp),
+                    )
                     .clickable { store.update { it.copy(skinId = option.id) } }
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -152,19 +168,20 @@ fun SettingsScreen(
                 val sel = live.status == st
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(4.dp)
-                        .background(if (sel) skin.header else skin.surface, RoundedCornerShape(8.dp))
+                    modifier = Modifier
+                        .padding(6.dp)
+                        .background(if (sel) skin.header else skin.surface, RoundedCornerShape(10.dp))
                         .clickable { store.update { it.copy(status = st) } }
-                        .padding(8.dp),
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
                 ) {
-                    StatusSprite(status = st, size = 24.dp)
-                    Text(st.name, color = skin.muted, fontSize = 10.sp)
+                    StatusSprite(status = st, size = 36.dp)
+                    Text(st.labelRu, color = skin.muted, fontSize = 11.sp)
                 }
             }
         }
 
         Text(
-            "Спрайты ICQ общие. Полные .res-скины — позже.",
+            "Только классические статусы. Facebook/Twitter убраны.",
             color = skin.muted,
             fontSize = 11.sp,
             modifier = Modifier.padding(12.dp),

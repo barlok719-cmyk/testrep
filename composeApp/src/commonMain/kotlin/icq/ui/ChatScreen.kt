@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +37,7 @@ import icq.chat.MessageStore
 import icq.contacts.Contact
 import icq.net.NetworkSession
 import icq.theme.StatusSprite
+import icq.theme.appSkin
 
 @Composable
 fun ChatScreen(
@@ -45,6 +45,7 @@ fun ChatScreen(
     onBack: () -> Unit,
     store: MessageStore = ChatLocator.messages,
 ) {
+    val skin = appSkin
     var input by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
 
@@ -85,22 +86,22 @@ fun ChatScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0D1B2A)),
+            .background(skin.background),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF1B3A5F))
+                .background(skin.header)
                 .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onBack) {
-                Text("←", color = Color(0xFF7EB5E6), fontSize = 18.sp)
+                Text("←", color = skin.accent, fontSize = 18.sp)
             }
-            StatusSprite(status = contact.status, size = 16.dp)
+            StatusSprite(status = contact.status, size = 24.dp)
             Text(
                 text = "  ${contact.displayName}",
-                color = Color.White,
+                color = skin.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
             )
@@ -116,7 +117,7 @@ fun ChatScreen(
         ) {
             items(messages, key = { it.id }) { msg ->
                 val align = if (msg.incoming) Alignment.CenterStart else Alignment.CenterEnd
-                val bg = if (msg.incoming) Color(0xFF1A3050) else Color(0xFF2A4A6A)
+                val bg = if (msg.incoming) skin.bubbleIn else skin.bubbleOut
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = align) {
                     Box(
                         modifier = Modifier
@@ -134,7 +135,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 200.dp)
-                    .background(Color(0xFF121E2E)),
+                    .background(skin.fieldBg),
             ) {
                 SmileyPicker(onPick = { code -> input += code })
             }
@@ -143,32 +144,32 @@ fun ChatScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF152A40))
+                .background(skin.surface)
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = { showPicker = !showPicker }) {
-                Text(if (showPicker) "▼" else "☺", color = Color(0xFF7EB5E6), fontSize = 18.sp)
+                Text(if (showPicker) "▼" else "☺", color = skin.accent, fontSize = 18.sp)
             }
             BasicTextField(
                 value = input,
                 onValueChange = { input = it },
-                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                cursorBrush = SolidColor(Color(0xFF7EB5E6)),
+                textStyle = TextStyle(color = skin.onBackground, fontSize = 14.sp),
+                cursorBrush = SolidColor(skin.accent),
                 modifier = Modifier
                     .weight(1f)
                     .height(40.dp)
-                    .background(Color(0xFF0D1B2A), RoundedCornerShape(6.dp))
+                    .background(skin.background, RoundedCornerShape(6.dp))
                     .padding(horizontal = 10.dp, vertical = 10.dp),
                 decorationBox = { inner ->
                     if (input.isEmpty()) {
-                        Text("Message…", color = Color(0xFF6B7C8A), fontSize = 14.sp)
+                        Text("Message…", color = skin.muted, fontSize = 14.sp)
                     }
                     inner()
                 },
             )
             TextButton(onClick = { send() }) {
-                Text("Send", color = Color(0xFF7EB5E6))
+                Text("Send", color = skin.accent)
             }
         }
     }

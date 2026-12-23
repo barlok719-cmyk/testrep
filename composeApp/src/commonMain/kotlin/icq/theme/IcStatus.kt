@@ -1,31 +1,55 @@
 package icq.theme
 
+/**
+ * Classic ICQ-style statuses only (no Facebook / Twitter / AIM extras).
+ */
 enum class IcStatus(val resourceName: String) {
     Available("StatusAvail"),
+    FreeForChat("StatusFreeForChat"),
     Away("StatusAway"),
-    Busy("StatusBusy"),
     Na("StatusNA"),
+    Busy("StatusBusy"),
+    Occupied("StatusOccupied"),
+    Dnd("StatusDND"),
+    Invisible("StatusInvisible"),
     Offline("StatusOff"),
-    Undefined("StatusUndefined"),
-    AvailOff("Status_availoff"),
-    AimAvailable("aimStatus_avail"),
-    AimAway("aimStatus_away"),
-    AimOffline("aimStatus_off"),
-    AimUnknown("aimStatus_unk"),
-    PhoneAvailable("phoneStatusavail"),
-    FacebookAvailable("Facebook_available"),
-    FacebookIdle("Facebook_idle"),
-    FacebookMedium("Facebook_medium"),
-    FacebookOffline("Facebook_offline"),
-    TwitterMedium("Twitter_medium"),
-    IcqMedium("ICQ_medium")
+    Lunch("StatusLunch"),
+    Depression("StatusDepression"),
+    Angry("StatusAngry"),
+    AtHome("StatusAtHome"),
+    AtWork("StatusAtWork"),
+    Sick("StatusSick"),
+    Meeting("StatusMeeting"),
     ;
 
-    val frame: AtlasFrame
-        get() = IcAtlas.statuses.require(resourceName)
+    /** Short label for UI (RU). EN later via i18n. */
+    val labelRu: String
+        get() = when (this) {
+            Available -> "В сети"
+            FreeForChat -> "Свободен"
+            Away -> "Отошёл"
+            Na -> "Недоступен"
+            Busy -> "Занят"
+            Occupied -> "Занят (занят)"
+            Dnd -> "Не беспокоить"
+            Invisible -> "Невидимый"
+            Offline -> "Не в сети"
+            Lunch -> "Обед"
+            Depression -> "Скучаю"
+            Angry -> "Злюсь"
+            AtHome -> "Дома"
+            AtWork -> "На работе"
+            Sick -> "Болею"
+            Meeting -> "Встреча"
+        }
 
     companion object {
         fun fromResourceName(name: String): IcStatus? =
             entries.find { it.resourceName == name }
+                ?: when (name) {
+                    // old atlas / saved names
+                    "StatusUndefined", "Status_availoff" -> Available
+                    else -> null
+                }
     }
 }

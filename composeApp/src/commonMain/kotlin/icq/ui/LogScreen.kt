@@ -13,7 +13,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,45 +20,47 @@ import androidx.compose.ui.unit.sp
 import icq.log.InMemoryAppLogger
 import icq.log.LogLevel
 import icq.log.LogLocator
+import icq.theme.appSkin
 
 @Composable
 fun LogScreen(
     onBack: () -> Unit,
     logger: InMemoryAppLogger = LogLocator.logger,
 ) {
+    val skin = appSkin
     val entries = logger.observable().asReversed()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0A121C)),
+            .background(skin.background),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF1B3A5F))
+                .background(skin.header)
                 .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onBack) {
-                Text("←", color = Color(0xFF7EB5E6), fontSize = 18.sp)
+                Text("←", color = skin.accent, fontSize = 18.sp)
             }
             Text(
                 "Лог (${logger.entries.size})",
-                color = Color.White,
+                color = skin.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { logger.clear() }) {
-                Text("Очистить", color = Color(0xFF8BA3B8), fontSize = 12.sp)
+                Text("Очистить", color = skin.muted, fontSize = 12.sp)
             }
         }
 
         if (entries.isEmpty()) {
             Text(
                 "Пока пусто. Действия в чате появятся здесь.",
-                color = Color(0xFF6B7C8A),
+                color = skin.muted,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(16.dp),
             )
@@ -72,10 +73,10 @@ fun LogScreen(
             ) {
                 items(entries, key = { it.id }) { e ->
                     val color = when (e.level) {
-                        LogLevel.Error -> Color(0xFFFF8A80)
-                        LogLevel.Warn -> Color(0xFFFFCC80)
-                        LogLevel.Info -> Color(0xFFB0BEC5)
-                        LogLevel.Debug -> Color(0xFF78909C)
+                        LogLevel.Error -> skin.danger
+                        LogLevel.Warn -> skin.unread
+                        LogLevel.Info -> skin.muted
+                        LogLevel.Debug -> skin.muted.copy(alpha = 0.7f)
                     }
                     Text(
                         text = e.format(),

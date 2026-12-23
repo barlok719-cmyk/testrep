@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,15 +28,9 @@ import icq.contacts.ContactGroup
 import icq.net.ConnectionState
 import icq.net.NetworkSession
 import icq.settings.SettingsLocator
+import icq.theme.IcStatus
 import icq.theme.StatusSprite
-
-private val ListBg = Color(0xFF0D1B2A)
-private val HeaderBg = Color(0xFF1B3A5F)
-private val GroupBg = Color(0xFF152A40)
-private val RowBg = Color(0xFF0F2030)
-private val Accent = Color(0xFF7EB5E6)
-private val Muted = Color(0xFF8BA3B8)
-private val Unread = Color(0xFFE8A838)
+import icq.theme.appSkin
 
 @Composable
 fun ContactsScreen(
@@ -48,6 +41,7 @@ fun ContactsScreen(
     onOpenLog: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
+    val skin = appSkin
     val session = NetworkSession
     val groups = session.groups
     val expanded = remember {
@@ -59,20 +53,20 @@ fun ContactsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ListBg),
+            .background(skin.background),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF0A1520))
+                .background(skin.fieldBg)
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val stColor = when (session.state) {
-                ConnectionState.Connected -> Color(0xFF6BCB77)
-                ConnectionState.Connecting -> Accent
-                ConnectionState.Error -> Color(0xFFE86A5A)
-                ConnectionState.Disconnected -> Muted
+                ConnectionState.Connected -> skin.accent
+                ConnectionState.Connecting -> skin.accent
+                ConnectionState.Error -> skin.danger
+                ConnectionState.Disconnected -> skin.muted
             }
             Text(
                 text = session.statusText,
@@ -81,31 +75,31 @@ fun ContactsScreen(
                 modifier = Modifier.weight(1f),
             )
             session.lastError?.let { err ->
-                Text(text = err, color = Color(0xFFE86A5A), fontSize = 10.sp)
+                Text(text = err, color = skin.danger, fontSize = 10.sp)
             }
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(HeaderBg)
+                .background(skin.header)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val me = SettingsLocator.current()
-            StatusSprite(status = me.status, size = 16.dp)
-            Spacer(modifier = Modifier.width(8.dp))
+            StatusSprite(status = me.status, size = 26.dp)
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = me.displayName.ifBlank { "ZombiQ" },
-                    color = Accent,
+                    color = skin.accent,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,
                 )
                 Text(
-                    text = me.statusText.ifBlank { me.status.name },
-                    color = Muted,
-                    fontSize = 11.sp,
+                    text = me.statusText.ifBlank { me.status.labelRu },
+                    color = skin.muted,
+                    fontSize = 12.sp,
                 )
             }
         }
@@ -123,7 +117,7 @@ fun ContactsScreen(
                 if (isOpen) {
                     items(group.contacts, key = { it.id }) { contact ->
                         ContactRow(contact = contact, onClick = { onOpenChat(contact) })
-                        HorizontalDivider(color = Color(0x22112233))
+                        HorizontalDivider(color = skin.muted.copy(alpha = 0.15f))
                     }
                 }
             }
@@ -132,17 +126,17 @@ fun ContactsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(HeaderBg)
+                .background(skin.header)
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onOpenSettings) { Text("⚙", color = Accent) }
-            TextButton(onClick = onOpenLog) { Text("Log", color = Accent) }
-            TextButton(onClick = onOpenPack) { Text("Smileys", color = Accent) }
-            TextButton(onClick = onOpenAtlas) { Text("Theme", color = Accent) }
+            TextButton(onClick = onOpenSettings) { Text("⚙", color = skin.accent) }
+            TextButton(onClick = onOpenLog) { Text("Log", color = skin.accent) }
+            TextButton(onClick = onOpenPack) { Text("Smileys", color = skin.accent) }
+            TextButton(onClick = onOpenAtlas) { Text("Theme", color = skin.accent) }
             Spacer(modifier = Modifier.weight(1f))
             TextButton(onClick = { NetworkSession.disconnect(); onSignOut() }) {
-                Text("Out", color = Color(0xFFE86A5A))
+                Text("Out", color = skin.danger)
             }
         }
     }
@@ -154,27 +148,26 @@ private fun GroupHeader(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
-    val online = group.contacts.count {
-        it.status != icq.theme.IcStatus.Offline && it.status != icq.theme.IcStatus.Undefined
-    }
+    val skin = appSkin
+    val online = group.contacts.count { it.status != IcStatus.Offline }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(GroupBg)
+            .background(skin.surface)
             .clickable(onClick = onToggle)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = if (expanded) "▼" else "▶", color = Accent, fontSize = 10.sp)
+        Text(text = if (expanded) "▼" else "▶", color = skin.accent, fontSize = 10.sp)
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = group.title,
-            color = Color.White,
+            color = skin.onBackground,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
         )
         Spacer(modifier = Modifier.weight(1f))
-        Text(text = "$online/${group.contacts.size}", color = Muted, fontSize = 12.sp)
+        Text(text = "$online/${group.contacts.size}", color = skin.muted, fontSize = 12.sp)
     }
 }
 
@@ -183,21 +176,22 @@ private fun ContactRow(
     contact: Contact,
     onClick: () -> Unit,
 ) {
+    val skin = appSkin
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RowBg)
+            .background(skin.row)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusSprite(status = contact.status, size = 16.dp)
-        Spacer(modifier = Modifier.width(10.dp))
+        StatusSprite(status = contact.status, size = 24.dp)
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = contact.displayName,
-                    color = Color.White,
+                    color = skin.onBackground,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -208,16 +202,16 @@ private fun ContactRow(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "(${contact.unread})",
-                        color = Unread,
+                        color = skin.unread,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
             }
-            val sub = contact.statusText.ifBlank { contact.uin }
+            val sub = contact.statusText.ifBlank { contact.status.labelRu }
             Text(
                 text = sub,
-                color = Muted,
+                color = skin.muted,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
