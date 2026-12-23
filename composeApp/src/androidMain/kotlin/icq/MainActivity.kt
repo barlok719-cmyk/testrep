@@ -15,9 +15,11 @@ import icq.chat.PersistentMessageStore
 import icq.log.LogLocator
 import icq.log.info
 import icq.settings.AndroidFileSettingsPersistence
+import icq.settings.AndroidSoundPlayer
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
+import icq.settings.SoundLocator
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +60,11 @@ class MainActivity : ComponentActivity() {
         } catch (t: Throwable) {
             Log.e("ZombiQ", "SettingsLocator install failed", t)
             SettingsLocator.install(InMemorySettingsStore())
+        }
+        try {
+            SoundLocator.install(AndroidSoundPlayer(applicationContext))
+        } catch (t: Throwable) {
+            Log.e("ZombiQ", "SoundPlayer install failed", t)
         }
         try {
             LogLocator.logger.info(

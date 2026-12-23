@@ -38,12 +38,16 @@ import icq.ui.LogScreen
 import icq.ui.PackPreviewScreen
 import icq.ui.ProfileScreen
 import icq.ui.Screen
-import icq.ui.SettingsScreen
+import icq.ui.SettingsAccountScreen
+import icq.ui.SettingsAppearanceScreen
+import icq.ui.SettingsHubScreen
+import icq.ui.SettingsSoundScreen
 import icq.ui.SignInScreen
+import icq.ui.SplashScreen
 
 @Composable
 fun IcApp() {
-    var screen by remember { mutableStateOf(Screen.SignIn) }
+    var screen by remember { mutableStateOf(Screen.Splash) }
     var chatContact by remember { mutableStateOf<Contact?>(null) }
     val ads = remember { AdsLocator.manager }
 
@@ -56,7 +60,7 @@ fun IcApp() {
         ads.refreshIfNeeded()
     }
 
-    AppBackHandler(enabled = screen != Screen.SignIn) {
+    AppBackHandler(enabled = screen != Screen.Splash && screen != Screen.SignIn) {
         when (screen) {
             Screen.Chat -> {
                 chatContact = null
@@ -66,8 +70,12 @@ fun IcApp() {
             Screen.Profile,
             Screen.PackPreview,
             Screen.Log,
-            Screen.Settings -> screen = Screen.Contacts
-            Screen.SignIn -> Unit
+            Screen.SettingsHub -> screen = Screen.Contacts
+            Screen.SettingsProfile,
+            Screen.SettingsAppearance,
+            Screen.SettingsSound,
+            Screen.SettingsAccount -> screen = Screen.SettingsHub
+            Screen.SignIn, Screen.Splash -> Unit
         }
     }
 
@@ -80,7 +88,6 @@ fun IcApp() {
     val skin = BuiltinSkins.byId(live.skinId)
     val strings = Strings.forLocale(live.locale)
 
-    // Rebuild roster titles when language changes
     LaunchedEffect(live.locale) {
         NetworkSession.applyRoster(FakeRoster.groups(live.locale))
     }
@@ -108,6 +115,9 @@ fun IcApp() {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Column(modifier = Modifier.weight(1f).fillMaxSize()) {
                         when (screen) {
+                            Screen.Splash -> SplashScreen(
+                                onFinished = { screen = Screen.SignIn },
+                            )
                             Screen.SignIn -> SignInScreen(
                                 onContinue = { screen = Screen.Contacts },
                                 onOpenAtlas = { screen = Screen.Profile },
@@ -122,7 +132,7 @@ fun IcApp() {
                                 onOpenProfile = { screen = Screen.Profile },
                                 onSignOut = { screen = Screen.SignIn },
                                 onOpenLog = { screen = Screen.Log },
-                                onOpenSettings = { screen = Screen.Settings },
+                                onOpenSettings = { screen = Screen.SettingsHub },
                             )
                             Screen.Chat -> {
                                 val c = chatContact
@@ -135,8 +145,14 @@ fun IcApp() {
                                     )
                                 }
                             }
-                            Screen.Profile -> ProfileScreen(
-                                onBack = { screen = Screen.Contacts },
+                            Screen.Profile, Screen.SettingsProfile -> ProfileScreen(
+                                onBack = {
+                                    screen = if (screen == Screen.SettingsProfile) {
+                                        Screen.SettingsHub
+                                    } else {
+                                        Screen.Contacts
+                                    }
+                                },
                             )
                             Screen.PackPreview -> PackPreviewScreen(
                                 onBack = { screen = Screen.Contacts },
@@ -144,12 +160,29 @@ fun IcApp() {
                             Screen.Log -> LogScreen(
                                 onBack = { screen = Screen.Contacts },
                             )
-                            Screen.Settings -> SettingsScreen(
+                            Screen.SettingsHub -> SettingsHubScreen(
                                 onBack = { screen = Screen.Contacts },
+                                onProfile = { screen = Screen.SettingsProfile },
+                                onAppearance = { screen = Screen.SettingsAppearance },
+                                onSound = { screen = Screen.SettingsSound },
+                                onAccount = { screen = Screen.SettingsAccount },
+                            )
+                            Screen.SettingsAppearance -> SettingsAppearanceScreen(
+                                onBack = { screen = Screen.SettingsHub },
+                                onOpenPack = { screen = Screen.PackPreview },
+                            )
+                            Screen.SettingsSound -> SettingsSoundScreen(
+                                onBack = { screen = Screen.SettingsHub },
+                            )
+                            Screen.SettingsAccount -> SettingsAccountScreen(
+                                onBack = { screen = Screen.SettingsHub },
+                                onSignOut = { screen = Screen.SignIn },
                             )
                         }
                     }
-                    AdBanner(manager = ads, placement = AdPlacement.MainBottom)
+                    if (screen != Screen.Splash) {
+                        AdBanner(manager = ads, placement = AdPlacement.MainBottom)
+                    }
                 }
             }
         }

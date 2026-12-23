@@ -89,7 +89,6 @@ fun ContactsScreen(
             }
         }
 
-        // Tap header → Profile (status)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -107,11 +106,20 @@ fun ContactsScreen(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,
                 )
-                Text(
-                    text = me.statusText.ifBlank { s.statusLabel(me.status) },
-                    color = skin.muted,
-                    fontSize = 12.sp,
-                )
+                if (me.statusText.isNotBlank()) {
+                    SmileyInlineText(
+                        text = me.statusText,
+                        color = skin.muted,
+                        smileSize = 16.dp,
+                        fontSize = 12.sp,
+                    )
+                } else {
+                    Text(
+                        text = s.statusLabel(me.status),
+                        color = skin.muted,
+                        fontSize = 12.sp,
+                    )
+                }
             }
             Text("›", color = skin.muted, fontSize = 20.sp)
         }
@@ -143,8 +151,10 @@ fun ContactsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onOpenSettings) { Text("⚙", color = skin.accent) }
+            TextButton(onClick = onOpenProfile) {
+                Text(if (s.locale.name == "Ru") "Профиль" else "Profile", color = skin.accent)
+            }
             TextButton(onClick = onOpenLog) { Text(s.contactsLog, color = skin.accent) }
-            TextButton(onClick = onOpenPack) { Text(s.contactsSmileys, color = skin.accent) }
             Spacer(modifier = Modifier.weight(1f))
             TextButton(onClick = { NetworkSession.disconnect(); onSignOut() }) {
                 Text(s.contactsOut, color = skin.danger)

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.i18n.AppLocale
 import icq.i18n.appStrings
 import icq.packs.PackAnimatedSmile
 import icq.packs.PackIcqAnimated
@@ -42,10 +43,6 @@ import icq.settings.UserSettings
 import icq.theme.StatusSprite
 import icq.theme.appSkin
 
-/**
- * Profile: own status + status text. Smileys insert codes into status text.
- * Opened by tapping the header on Contacts.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(onBack: () -> Unit) {
@@ -58,6 +55,7 @@ fun ProfileScreen(onBack: () -> Unit) {
         else -> store.get()
     }
 
+    var nameDraft by remember(live.displayName) { mutableStateOf(live.displayName) }
     var textDraft by remember(live.statusText) { mutableStateOf(live.statusText) }
 
     Column(
@@ -77,7 +75,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                 Text("←", color = skin.accent, fontSize = 18.sp)
             }
             Text(
-                if (s.locale.name == "Ru") "Профиль" else "Profile",
+                if (s.locale == AppLocale.Ru) "Профиль" else "Profile",
                 color = skin.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
@@ -102,17 +100,63 @@ fun ProfileScreen(onBack: () -> Unit) {
                         fontSize = 18.sp,
                     )
                     Text(s.statusLabel(live.status), color = skin.muted, fontSize = 13.sp)
+                    if (live.statusText.isNotBlank()) {
+                        SmileyInlineText(
+                            text = live.statusText,
+                            color = skin.muted,
+                            smileSize = 18.dp,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             }
         }
 
-        Text(
-            s.status,
-            color = skin.muted,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp),
+        Text(s.language, color = skin.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
+        Row(modifier = Modifier.padding(horizontal = 12.dp)) {
+            listOf(AppLocale.Ru to "Русский", AppLocale.En to "English").forEach { (loc, label) ->
+                val sel = live.locale == loc
+                Text(
+                    label,
+                    color = if (sel) skin.onBackground else skin.muted,
+                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .background(if (sel) skin.header else skin.surface, RoundedCornerShape(8.dp))
+                        .border(
+                            if (sel) 2.dp else 1.dp,
+                            if (sel) skin.accent else skin.muted.copy(alpha = 0.3f),
+                            RoundedCornerShape(8.dp),
+                        )
+                        .clickable { store.update { it.copy(locale = loc) } }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+        }
+
+        Text(s.name, color = skin.muted, fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp))
+        BasicTextField(
+            value = nameDraft,
+            onValueChange = { nameDraft = it },
+            textStyle = TextStyle(color = skin.onBackground, fontSize = 14.sp),
+            cursorBrush = SolidColor(skin.accent),
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .background(skin.fieldBg, RoundedCornerShape(6.dp))
+                .padding(12.dp),
         )
+        TextButton(onClick = {
+            store.update { it.copy(displayName = nameDraft.trim().ifBlank { it.displayName }) }
+        }) {
+            Text(s.saveName, color = skin.accent)
+        }
+
+        Text(s.status, color = skin.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
         FlowRow(
             modifier = Modifier.padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -138,50 +182,47 @@ fun ProfileScreen(onBack: () -> Unit) {
             }
         }
 
-        Text(
-            s.statusText,
-            color = skin.muted,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp),
-        )
-        BasicTextField(
-            value = textDraft,
-            onValueChange = { textDraft = it },
-            textStyle = TextStyle(color = skin.onBackground, fontSize = 14.sp),
-            cursorBrush = SolidColor(skin.accent),
+        Text(s.statusText, color = skin.muted, fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
+
+        // Live preview with actual smile images
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .background(skin.fieldBg, RoundedCornerShape(6.dp))
                 .padding(12.dp),
-        )
-        TextButton(
-            onClick = {
-                store.update { it.copy(statusText = textDraft) }
-            },
         ) {
-            Text(s.saveStatusText, color = skin.accent)
+            if (textDraft.isBlank()) {
+                Text(
+                    if (s.locale == AppLocale.Ru) "Превью статуса…" else "Status preview…",
+                    color = skin.muted,
+                    fontSize = 13.sp,
+                )
+            } else {
+                SmileyInlineText(text = textDraft, color = skin.onBackground, smileSize = 22.dp)
+            }
         }
 
         Text(
-            if (s.locale.name == "Ru") "Смайл → в текст статуса" else "Smiley → status text",
+            if (s.locale == AppLocale.Ru) "Смайл вставляется картинкой (не :) )" else "Smiley inserts as image (not :))",
             color = skin.muted,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp),
+            fontSize = 11.sp,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         )
+
         FlowRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // First 40 for profile (full pack still in Smiley pack screen)
-            PackIcqAnimated.entries.take(40).forEach { entry ->
-                val code = entry.codes.firstOrNull() ?: return@forEach
+            PackIcqAnimated.entries.take(48).forEach { entry ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .clickable {
-                            textDraft += code
+                            val token = SmileyTokens.forIndex(entry.index)
+                            textDraft += token
                             store.update { it.copy(statusText = textDraft) }
                         }
                         .border(1.dp, skin.muted.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
@@ -190,6 +231,19 @@ fun ProfileScreen(onBack: () -> Unit) {
                     PackAnimatedSmile(index = entry.index, size = 32.dp)
                 }
             }
+        }
+
+        TextButton(onClick = {
+            store.update { it.copy(statusText = textDraft) }
+        }) {
+            Text(s.saveStatusText, color = skin.accent)
+        }
+
+        TextButton(onClick = {
+            textDraft = ""
+            store.update { it.copy(statusText = "") }
+        }) {
+            Text(if (s.locale == AppLocale.Ru) "Очистить текст" else "Clear text", color = skin.danger)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
