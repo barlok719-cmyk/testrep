@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import icq.chat.ChatLocator
 import icq.contacts.Contact
+import icq.contacts.ContactGroup
 import icq.contacts.FakeRoster
 import icq.log.LogLocator
 import icq.log.info
@@ -19,7 +20,6 @@ object NetworkSession {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log get() = LogLocator.logger
     private var mode: NetworkMode = NetworkMode.EncryptedLoopback
-    // Lazy: do not construct crypto/pipe until first connect (safer cold start).
     private var protocol: ChatProtocol? = null
 
     var state by mutableStateOf(ConnectionState.Disconnected)
@@ -36,6 +36,10 @@ object NetworkSession {
 
     private var signedUin: String = ""
     private var msgSeq = 0L
+
+    fun applyRoster(roster: List<ContactGroup>) {
+        groups = roster
+    }
 
     private fun ensureProtocol(): ChatProtocol {
         val existing = protocol
@@ -55,7 +59,6 @@ object NetworkSession {
                 signedUin = event.uin
                 state = ConnectionState.Connected
                 statusText = "В сети · ${mode.name} · $signedUin"
-                groups = FakeRoster.groups
             }
             is ProtocolEvent.AuthFail -> {
                 state = ConnectionState.Error
@@ -142,7 +145,6 @@ object NetworkSession {
         state = ConnectionState.Disconnected
         statusText = "Не в сети"
         signedUin = ""
-        groups = FakeRoster.groups
         log.info(where = "NetworkSession.disconnect", message = "Отключено", code = "NET_OFF")
     }
 
@@ -173,7 +175,7 @@ object NetworkSession {
             disconnect()
         }
         mode = newMode
-        protocol = null // recreate on next connect
+        protocol = null
         log.info(
             where = "NetworkSession.useMode",
             message = "Режим сети",

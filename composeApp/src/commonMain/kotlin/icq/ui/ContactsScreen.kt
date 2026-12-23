@@ -28,6 +28,8 @@ import icq.contacts.ContactGroup
 import icq.i18n.appStrings
 import icq.net.ConnectionState
 import icq.net.NetworkSession
+import icq.settings.InMemorySettingsStore
+import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
 import icq.theme.IcStatus
 import icq.theme.StatusSprite
@@ -37,7 +39,7 @@ import icq.theme.appSkin
 fun ContactsScreen(
     onOpenChat: (Contact) -> Unit,
     onOpenPack: () -> Unit,
-    onOpenAtlas: () -> Unit,
+    onOpenProfile: () -> Unit,
     onSignOut: () -> Unit,
     onOpenLog: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -46,6 +48,12 @@ fun ContactsScreen(
     val s = appStrings
     val session = NetworkSession
     val groups = session.groups
+    val store = SettingsLocator.settings
+    val me = when (store) {
+        is PersistentSettingsStore -> store.current
+        is InMemorySettingsStore -> store.current
+        else -> store.get()
+    }
     val expanded = remember {
         mutableStateMapOf<String, Boolean>().apply {
             groups.forEach { put(it.id, it.expanded) }
@@ -81,14 +89,15 @@ fun ContactsScreen(
             }
         }
 
+        // Tap header → Profile (status)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(skin.header)
+                .clickable(onClick = onOpenProfile)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val me = SettingsLocator.current()
             StatusSprite(status = me.status, size = 26.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -104,6 +113,7 @@ fun ContactsScreen(
                     fontSize = 12.sp,
                 )
             }
+            Text("›", color = skin.muted, fontSize = 20.sp)
         }
 
         LazyColumn(modifier = Modifier.weight(1f)) {
@@ -135,7 +145,6 @@ fun ContactsScreen(
             TextButton(onClick = onOpenSettings) { Text("⚙", color = skin.accent) }
             TextButton(onClick = onOpenLog) { Text(s.contactsLog, color = skin.accent) }
             TextButton(onClick = onOpenPack) { Text(s.contactsSmileys, color = skin.accent) }
-            TextButton(onClick = onOpenAtlas) { Text(s.contactsTheme, color = skin.accent) }
             Spacer(modifier = Modifier.weight(1f))
             TextButton(onClick = { NetworkSession.disconnect(); onSignOut() }) {
                 Text(s.contactsOut, color = skin.danger)

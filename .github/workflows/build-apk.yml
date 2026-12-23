@@ -43,6 +43,12 @@ jobs:
             "build-tools;35.0.0"
           echo "sdk.dir=$ANDROID_ROOT" > local.properties
 
+      - name: Decode stable debug keystore
+        run: |
+          set -e
+          base64 -d signing/zombiq-debug.keystore.b64 > signing/zombiq-debug.keystore
+          ls -la signing/zombiq-debug.keystore
+
       - name: Install Python deps for asset pipeline
         run: |
           python3 -m pip install --upgrade pip

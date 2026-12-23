@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -62,9 +63,27 @@ android {
         applicationId = "icq.classic.remake"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.7"
     }
+
+    val keystoreFile = rootProject.file("signing/zombiq-debug.keystore")
+    if (keystoreFile.exists()) {
+        signingConfigs {
+            create("zombiqDebug") {
+                storeFile = keystoreFile
+                storePassword = "zombiqdebug"
+                keyAlias = "zombiqdebug"
+                keyPassword = "zombiqdebug"
+            }
+        }
+        buildTypes {
+            getByName("debug") {
+                signingConfig = signingConfigs.getByName("zombiqDebug")
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

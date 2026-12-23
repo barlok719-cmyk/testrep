@@ -20,21 +20,23 @@ import icq.ads.AdBanner
 import icq.ads.AdPlacement
 import icq.ads.AdsLocator
 import icq.contacts.Contact
+import icq.contacts.FakeRoster
 import icq.i18n.LocalStrings
 import icq.i18n.Strings
 import icq.log.LogLocator
 import icq.log.info
+import icq.net.NetworkSession
 import icq.platform.AppBackHandler
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
 import icq.theme.BuiltinSkins
 import icq.theme.LocalAppSkin
-import icq.ui.AtlasGalleryScreen
 import icq.ui.ChatScreen
 import icq.ui.ContactsScreen
 import icq.ui.LogScreen
 import icq.ui.PackPreviewScreen
+import icq.ui.ProfileScreen
 import icq.ui.Screen
 import icq.ui.SettingsScreen
 import icq.ui.SignInScreen
@@ -61,7 +63,7 @@ fun IcApp() {
                 screen = Screen.Contacts
             }
             Screen.Contacts -> screen = Screen.SignIn
-            Screen.AtlasGallery,
+            Screen.Profile,
             Screen.PackPreview,
             Screen.Log,
             Screen.Settings -> screen = Screen.Contacts
@@ -77,6 +79,12 @@ fun IcApp() {
     }
     val skin = BuiltinSkins.byId(live.skinId)
     val strings = Strings.forLocale(live.locale)
+
+    // Rebuild roster titles when language changes
+    LaunchedEffect(live.locale) {
+        NetworkSession.applyRoster(FakeRoster.groups(live.locale))
+    }
+
     val scheme = darkColorScheme(
         primary = skin.accent,
         secondary = skin.header,
@@ -102,7 +110,7 @@ fun IcApp() {
                         when (screen) {
                             Screen.SignIn -> SignInScreen(
                                 onContinue = { screen = Screen.Contacts },
-                                onOpenAtlas = { screen = Screen.AtlasGallery },
+                                onOpenAtlas = { screen = Screen.Profile },
                                 onOpenPack = { screen = Screen.PackPreview },
                             )
                             Screen.Contacts -> ContactsScreen(
@@ -111,7 +119,7 @@ fun IcApp() {
                                     screen = Screen.Chat
                                 },
                                 onOpenPack = { screen = Screen.PackPreview },
-                                onOpenAtlas = { screen = Screen.AtlasGallery },
+                                onOpenProfile = { screen = Screen.Profile },
                                 onSignOut = { screen = Screen.SignIn },
                                 onOpenLog = { screen = Screen.Log },
                                 onOpenSettings = { screen = Screen.Settings },
@@ -127,7 +135,7 @@ fun IcApp() {
                                     )
                                 }
                             }
-                            Screen.AtlasGallery -> AtlasGalleryScreen(
+                            Screen.Profile -> ProfileScreen(
                                 onBack = { screen = Screen.Contacts },
                             )
                             Screen.PackPreview -> PackPreviewScreen(
