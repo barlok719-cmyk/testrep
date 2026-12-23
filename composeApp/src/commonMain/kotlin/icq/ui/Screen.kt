@@ -1,11 +1,16 @@
 package icq.ui
 
 enum class Screen {
+    Splash,
     SignIn,
     Contacts,
     Chat,
     Profile,
     PackPreview,
     Log,
-    Settings,
+    SettingsHub,
+    SettingsProfile,
+    SettingsAppearance,
+    SettingsSound,
+    SettingsAccount,
 }

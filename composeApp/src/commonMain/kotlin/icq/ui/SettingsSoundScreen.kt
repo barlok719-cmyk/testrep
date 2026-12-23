@@ -1,0 +1,156 @@
+package icq.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import icq.i18n.appStrings
+import icq.settings.SoundLocator
+import icq.settings.SoundSettings
+import icq.theme.appSkin
+
+@Composable
+fun SettingsSoundScreen(onBack: () -> Unit) {
+    val skin = appSkin
+    val s = appStrings
+    val ru = s.locale.name == "Ru"
+    var cfg by remember { mutableStateOf(SoundLocator.settings) }
+
+    fun apply(next: SoundSettings) {
+        cfg = next
+        SoundLocator.settings = next
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(skin.background)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(skin.header)
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) { Text("←", color = skin.accent, fontSize = 18.sp) }
+            Text(
+                if (ru) "Звук и вибрация" else "Sound & vibration",
+                color = skin.onBackground,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+            )
+        }
+
+        ToggleRow(if (ru) "Все звуки" else "Master sound", cfg.masterEnabled) {
+            apply(cfg.copy(masterEnabled = it))
+        }
+        ToggleRow(if (ru) "Входящее сообщение" else "Incoming message", cfg.incomingEnabled) {
+            apply(cfg.copy(incomingEnabled = it))
+        }
+        ToggleRow(if (ru) "Печатает" else "Typing", cfg.typingEnabled) {
+            apply(cfg.copy(typingEnabled = it))
+        }
+        ToggleRow(if (ru) "Отправка" else "Sent", cfg.sentEnabled) {
+            apply(cfg.copy(sentEnabled = it))
+        }
+        ToggleRow(if (ru) "Вибрация" else "Vibration", cfg.vibrationEnabled) {
+            apply(cfg.copy(vibrationEnabled = it))
+        }
+
+        Text(
+            if (ru) "Звук входящего" else "Incoming sound",
+            color = skin.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
+        )
+        SoundSettings.incomingChoices.forEach { (id, label) ->
+            val sel = cfg.incomingSoundId == id
+            Text(
+                label,
+                color = if (sel) skin.onBackground else skin.muted,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
+                    .background(if (sel) skin.header else skin.surface, RoundedCornerShape(8.dp))
+                    .border(if (sel) 2.dp else 1.dp, if (sel) skin.accent else skin.muted.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                    .clickable {
+                        apply(cfg.copy(incomingSoundId = id))
+                        SoundLocator.player.playIncoming()
+                    }
+                    .padding(12.dp),
+            )
+        }
+
+        Text(
+            if (ru) "Звук «печатает»" else "Typing sound",
+            color = skin.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
+        )
+        SoundSettings.typingChoices.forEach { (id, label) ->
+            val sel = cfg.typingSoundId == id
+            Text(
+                label,
+                color = if (sel) skin.onBackground else skin.muted,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
+                    .background(if (sel) skin.header else skin.surface, RoundedCornerShape(8.dp))
+                    .clickable {
+                        apply(cfg.copy(typingSoundId = id))
+                        SoundLocator.player.playTyping()
+                    }
+                    .padding(12.dp),
+            )
+        }
+
+        Text(
+            if (ru)
+                "Пока системные тоны. Звуки из оригинальной ICQ подключим после вырезки из JAR."
+            else
+                "System tones for now. Original ICQ sounds after JAR extract.",
+            color = skin.muted,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+@Composable
+private fun ToggleRow(title: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    val skin = appSkin
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .background(skin.surface, RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = skin.onBackground, modifier = Modifier.weight(1f), fontSize = 14.sp)
+        Switch(checked = value, onCheckedChange = onChange)
+    }
+}
