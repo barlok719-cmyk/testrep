@@ -20,6 +20,8 @@ import icq.ads.AdBanner
 import icq.ads.AdPlacement
 import icq.ads.AdsLocator
 import icq.contacts.Contact
+import icq.i18n.LocalStrings
+import icq.i18n.Strings
 import icq.log.LogLocator
 import icq.log.info
 import icq.platform.AppBackHandler
@@ -67,7 +69,6 @@ fun IcApp() {
         }
     }
 
-    // Observe mutableStateOf settings so skin change recomposes whole app
     val store = SettingsLocator.settings
     val live = when (store) {
         is PersistentSettingsStore -> store.current
@@ -75,6 +76,7 @@ fun IcApp() {
         else -> store.get()
     }
     val skin = BuiltinSkins.byId(live.skinId)
+    val strings = Strings.forLocale(live.locale)
     val scheme = darkColorScheme(
         primary = skin.accent,
         secondary = skin.header,
@@ -84,7 +86,10 @@ fun IcApp() {
         onBackground = skin.onBackground,
         onSurface = skin.onBackground,
     )
-    CompositionLocalProvider(LocalAppSkin provides skin) {
+    CompositionLocalProvider(
+        LocalAppSkin provides skin,
+        LocalStrings provides strings,
+    ) {
         MaterialTheme(colorScheme = scheme) {
             Surface(
                 modifier = Modifier

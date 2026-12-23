@@ -31,6 +31,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.i18n.AppLocale
+import icq.i18n.appStrings
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
@@ -47,6 +49,7 @@ fun SettingsScreen(
     store: SettingsStore = SettingsLocator.settings,
 ) {
     val skin = appSkin
+    val s = appStrings
     val live: UserSettings = when (store) {
         is PersistentSettingsStore -> store.current
         is InMemorySettingsStore -> store.current
@@ -72,7 +75,7 @@ fun SettingsScreen(
             TextButton(onClick = onBack) {
                 Text("←", color = skin.accent, fontSize = 18.sp)
             }
-            Text("Настройки", color = skin.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(s.settings, color = skin.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         }
 
         Column(
@@ -92,13 +95,48 @@ fun SettingsScreen(
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
                     )
-                    Text(live.status.labelRu, color = skin.muted, fontSize = 13.sp)
+                    Text(s.statusLabel(live.status), color = skin.muted, fontSize = 13.sp)
                 }
             }
         }
 
         Text(
-            "Оболочка (тема)",
+            s.language,
+            color = skin.muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp),
+        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(AppLocale.Ru to "Русский", AppLocale.En to "English").forEach { (loc, label) ->
+                val sel = live.locale == loc
+                Text(
+                    text = label,
+                    color = if (sel) skin.onBackground else skin.muted,
+                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                    fontSize = 14.sp,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .background(
+                            if (sel) skin.header else skin.surface,
+                            RoundedCornerShape(8.dp),
+                        )
+                        .border(
+                            if (sel) 2.dp else 1.dp,
+                            if (sel) skin.accent else skin.muted.copy(alpha = 0.3f),
+                            RoundedCornerShape(8.dp),
+                        )
+                        .clickable { store.update { it.copy(locale = loc) } }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+        }
+
+        Text(
+            s.shellTheme,
             color = skin.muted,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -124,9 +162,9 @@ fun SettingsScreen(
                 Row(modifier = Modifier.weight(1f)) {
                     Spacer(Modifier.width(14.dp).height(14.dp).background(option.header, RoundedCornerShape(3.dp)))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Spacer(Modifier.width(14.dp).height(14.dp).background(option.accent, RoundedCornerShape(3.dp)))
+                    Spacer(modifier.width(14.dp).height(14.dp).background(option.accent, RoundedCornerShape(3.dp)))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Spacer(Modifier.width(14.dp).height(14.dp).background(option.background, RoundedCornerShape(3.dp)))
+                    Spacer(modifier.width(14.dp).height(14.dp).background(option.background, RoundedCornerShape(3.dp)))
                 }
                 Column(modifier = Modifier.weight(2f)) {
                     Text(option.name, color = skin.onBackground, fontWeight = FontWeight.Medium, fontSize = 14.sp)
@@ -136,7 +174,7 @@ fun SettingsScreen(
             }
         }
 
-        Text("Имя", color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
+        Text(s.name, color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp))
         BasicTextField(
             value = nameDraft,
             onValueChange = { nameDraft = it },
@@ -146,10 +184,10 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(skin.fieldBg, RoundedCornerShape(6.dp)).padding(12.dp),
         )
         TextButton(onClick = { store.update { it.copy(displayName = nameDraft.trim().ifBlank { it.displayName }) } }) {
-            Text("Сохранить имя", color = skin.accent)
+            Text(s.saveName, color = skin.accent)
         }
 
-        Text("Текст статуса", color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
+        Text(s.statusText, color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
         BasicTextField(
             value = textDraft,
             onValueChange = { textDraft = it },
@@ -159,10 +197,10 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(skin.fieldBg, RoundedCornerShape(6.dp)).padding(12.dp),
         )
         TextButton(onClick = { store.update { it.copy(statusText = textDraft) } }) {
-            Text("Сохранить текст", color = skin.accent)
+            Text(s.saveStatusText, color = skin.accent)
         }
 
-        Text("Статус", color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
+        Text(s.status, color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 6.dp))
         FlowRow(modifier = Modifier.padding(horizontal = 12.dp)) {
             UserSettings.selectableStatuses.forEach { st ->
                 val sel = live.status == st
@@ -175,13 +213,13 @@ fun SettingsScreen(
                         .padding(horizontal = 10.dp, vertical = 10.dp),
                 ) {
                     StatusSprite(status = st, size = 36.dp)
-                    Text(st.labelRu, color = skin.muted, fontSize = 11.sp)
+                    Text(s.statusLabel(st), color = skin.muted, fontSize = 11.sp)
                 }
             }
         }
 
         Text(
-            "Только классические статусы. Facebook/Twitter убраны.",
+            s.statusClassicNote,
             color = skin.muted,
             fontSize = 11.sp,
             modifier = Modifier.padding(12.dp),

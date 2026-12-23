@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.i18n.appStrings
 import icq.settings.SettingsLocator
 import icq.settings.UserSettings
 import icq.theme.EmoticonSprite
@@ -39,9 +40,8 @@ import icq.theme.appSkin
 @Composable
 fun AtlasGalleryScreen(onBack: () -> Unit) {
     val skin = appSkin
-    var hint by remember {
-        mutableStateOf("Нажми статус — станет твоим.")
-    }
+    val s = appStrings
+    var hint by remember(s.atlasHint) { mutableStateOf(s.atlasHint) }
 
     Column(
         modifier = Modifier
@@ -59,7 +59,7 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
                 Text("←", color = skin.accent, fontSize = 18.sp)
             }
             Text(
-                "Статусы и смайлы",
+                s.atlasTitle,
                 color = skin.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
@@ -83,7 +83,7 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Выбери свой статус", color = skin.muted, fontSize = 13.sp)
+            Text(s.pickStatus, color = skin.muted, fontSize = 13.sp)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -95,18 +95,18 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
                             .background(skin.surface, RoundedCornerShape(10.dp))
                             .clickable {
                                 SettingsLocator.settings.update { it.copy(status = st) }
-                                hint = "Статус: ${st.labelRu} (сохранён)"
+                                hint = s.statusLabel(st)
                             }
                             .padding(12.dp),
                     ) {
                         StatusSprite(status = st, size = 40.dp)
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(st.labelRu, color = skin.onBackground, fontSize = 11.sp)
+                        Text(s.statusLabel(st), color = skin.onBackground, fontSize = 11.sp)
                     }
                 }
             }
 
-            Text("Смайлы темы (превью)", color = skin.muted, fontSize = 13.sp)
+            Text(s.themeSmileys, color = skin.muted, fontSize = 13.sp)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -115,7 +115,7 @@ fun AtlasGalleryScreen(onBack: () -> Unit) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .clickable { hint = "Смайл: ${emot.resourceName}" }
+                            .clickable { hint = emot.resourceName }
                             .border(1.dp, skin.muted.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
                             .padding(4.dp),
                     ) {

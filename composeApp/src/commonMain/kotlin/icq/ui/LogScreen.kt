@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.i18n.appStrings
 import icq.log.InMemoryAppLogger
 import icq.log.LogLevel
 import icq.log.LogLocator
@@ -28,6 +29,7 @@ fun LogScreen(
     logger: InMemoryAppLogger = LogLocator.logger,
 ) {
     val skin = appSkin
+    val s = appStrings
     val entries = logger.observable().asReversed()
 
     Column(
@@ -46,20 +48,20 @@ fun LogScreen(
                 Text("←", color = skin.accent, fontSize = 18.sp)
             }
             Text(
-                "Лог (${logger.entries.size})",
+                "${s.logTitle} (${logger.entries.size})",
                 color = skin.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { logger.clear() }) {
-                Text("Очистить", color = skin.muted, fontSize = 12.sp)
+                Text(s.logClear, color = skin.muted, fontSize = 12.sp)
             }
         }
 
         if (entries.isEmpty()) {
             Text(
-                "Пока пусто. Действия в чате появятся здесь.",
+                s.logEmpty,
                 color = skin.muted,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(16.dp),

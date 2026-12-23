@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.contacts.Contact
 import icq.contacts.ContactGroup
+import icq.i18n.appStrings
 import icq.net.ConnectionState
 import icq.net.NetworkSession
 import icq.settings.SettingsLocator
@@ -42,6 +43,7 @@ fun ContactsScreen(
     onOpenSettings: () -> Unit = {},
 ) {
     val skin = appSkin
+    val s = appStrings
     val session = NetworkSession
     val groups = session.groups
     val expanded = remember {
@@ -97,7 +99,7 @@ fun ContactsScreen(
                     fontSize = 16.sp,
                 )
                 Text(
-                    text = me.statusText.ifBlank { me.status.labelRu },
+                    text = me.statusText.ifBlank { s.statusLabel(me.status) },
                     color = skin.muted,
                     fontSize = 12.sp,
                 )
@@ -131,12 +133,12 @@ fun ContactsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onOpenSettings) { Text("⚙", color = skin.accent) }
-            TextButton(onClick = onOpenLog) { Text("Log", color = skin.accent) }
-            TextButton(onClick = onOpenPack) { Text("Smileys", color = skin.accent) }
-            TextButton(onClick = onOpenAtlas) { Text("Theme", color = skin.accent) }
+            TextButton(onClick = onOpenLog) { Text(s.contactsLog, color = skin.accent) }
+            TextButton(onClick = onOpenPack) { Text(s.contactsSmileys, color = skin.accent) }
+            TextButton(onClick = onOpenAtlas) { Text(s.contactsTheme, color = skin.accent) }
             Spacer(modifier = Modifier.weight(1f))
             TextButton(onClick = { NetworkSession.disconnect(); onSignOut() }) {
-                Text("Out", color = skin.danger)
+                Text(s.contactsOut, color = skin.danger)
             }
         }
     }
@@ -177,6 +179,7 @@ private fun ContactRow(
     onClick: () -> Unit,
 ) {
     val skin = appSkin
+    val s = appStrings
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -208,7 +211,7 @@ private fun ContactRow(
                     )
                 }
             }
-            val sub = contact.statusText.ifBlank { contact.status.labelRu }
+            val sub = contact.statusText.ifBlank { s.statusLabel(contact.status) }
             Text(
                 text = sub,
                 color = skin.muted,

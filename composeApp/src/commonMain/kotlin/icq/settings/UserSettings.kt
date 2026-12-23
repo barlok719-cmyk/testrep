@@ -1,5 +1,6 @@
 package icq.settings
 
+import icq.i18n.AppLocale
 import icq.theme.IcStatus
 
 data class UserSettings(
@@ -7,11 +8,11 @@ data class UserSettings(
     val status: IcStatus = IcStatus.Available,
     val statusText: String = "",
     val skinId: String = "classic_dark",
+    val locale: AppLocale = AppLocale.Ru,
 ) {
     companion object {
         val Default = UserSettings()
 
-        /** Only main classic statuses in pickers (no social extras). */
         val selectableStatuses: List<IcStatus> = listOf(
             IcStatus.Available,
             IcStatus.FreeForChat,

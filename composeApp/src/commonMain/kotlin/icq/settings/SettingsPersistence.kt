@@ -1,5 +1,6 @@
 package icq.settings
 
+import icq.i18n.AppLocale
 import icq.theme.IcStatus
 
 interface SettingsPersistence {
@@ -12,14 +13,14 @@ class NoOpSettingsPersistence : SettingsPersistence {
     override fun save(settings: UserSettings) = Unit
 }
 
-/** Tiny JSON including skinId. */
 object SettingsJsonCodec {
     fun encode(s: UserSettings): String {
         val name = escape(s.displayName)
         val text = escape(s.statusText)
         val st = s.status.resourceName
         val skin = escape(s.skinId)
-        return """{"name":"$name","status":"$st","text":"$text","skin":"$skin"}"""
+        val loc = s.locale.code
+        return """{"name":"$name","status":"$st","text":"$text","skin":"$skin","locale":"$loc"}"""
     }
 
     fun decode(raw: String): UserSettings? {
@@ -29,12 +30,14 @@ object SettingsJsonCodec {
         val statusName = stringField(t, "status") ?: IcStatus.Available.resourceName
         val text = stringField(t, "text") ?: ""
         val skin = stringField(t, "skin") ?: "classic_dark"
+        val locale = AppLocale.fromCode(stringField(t, "locale"))
         val status = IcStatus.fromResourceName(statusName) ?: IcStatus.Available
         return UserSettings(
             displayName = name,
             status = status,
             statusText = text,
             skinId = skin,
+            locale = locale,
         )
     }
 

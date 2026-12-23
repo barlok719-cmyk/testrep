@@ -34,6 +34,7 @@ import icq.chat.ChatLocator
 import icq.chat.ChatMessage
 import icq.chat.MessageStore
 import icq.contacts.Contact
+import icq.i18n.appStrings
 import icq.net.NetworkSession
 import icq.theme.StatusSprite
 import icq.theme.appSkin
@@ -45,6 +46,7 @@ fun ChatScreen(
     store: MessageStore = ChatLocator.messages,
 ) {
     val skin = appSkin
+    val s = appStrings
     var input by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
 
@@ -161,13 +163,13 @@ fun ChatScreen(
                     .padding(horizontal = 10.dp, vertical = 10.dp),
                 decorationBox = { inner ->
                     if (input.isEmpty()) {
-                        Text("Message…", color = skin.muted, fontSize = 14.sp)
+                        Text(s.messageHint, color = skin.muted, fontSize = 14.sp)
                     }
                     inner()
                 },
             )
             TextButton(onClick = { send() }) {
-                Text("Send", color = skin.accent)
+                Text(s.send, color = skin.accent)
             }
         }
     }

@@ -22,7 +22,6 @@ enum class IcStatus(val resourceName: String) {
     Meeting("StatusMeeting"),
     ;
 
-    /** Short label for UI (RU). EN later via i18n. */
     val labelRu: String
         get() = when (this) {
             Available -> "В сети"
@@ -43,11 +42,30 @@ enum class IcStatus(val resourceName: String) {
             Meeting -> "Встреча"
         }
 
+    val labelEn: String
+        get() = when (this) {
+            Available -> "Online"
+            FreeForChat -> "Free for chat"
+            Away -> "Away"
+            Na -> "N/A"
+            Busy -> "Busy"
+            Occupied -> "Occupied"
+            Dnd -> "Do not disturb"
+            Invisible -> "Invisible"
+            Offline -> "Offline"
+            Lunch -> "Lunch"
+            Depression -> "Depressed"
+            Angry -> "Angry"
+            AtHome -> "At home"
+            AtWork -> "At work"
+            Sick -> "Sick"
+            Meeting -> "Meeting"
+        }
+
     companion object {
         fun fromResourceName(name: String): IcStatus? =
             entries.find { it.resourceName == name }
                 ?: when (name) {
-                    // old atlas / saved names
                     "StatusUndefined", "Status_availoff" -> Available
                     else -> null
                 }
