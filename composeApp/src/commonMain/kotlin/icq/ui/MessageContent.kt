@@ -35,7 +35,7 @@ fun MessageContent(
                 is MsgPart.Smile -> {
                     PackAnimatedSmile(
                         index = part.index,
-                        size = 22.dp,
+                        size = 28.dp,
                         modifier = Modifier.padding(horizontal = 1.dp),
                     )
                 }
