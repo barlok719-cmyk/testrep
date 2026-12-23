@@ -17,7 +17,8 @@ object SettingsJsonCodec {
     fun encode(s: UserSettings): String {
         val name = escape(s.displayName)
         val text = escape(s.statusText)
-        val st = s.status.resourceName
+        // Enum name is stable across atlas renames
+        val st = s.status.name
         val skin = escape(s.skinId)
         val loc = s.locale.code
         return """{"name":"$name","status":"$st","text":"$text","skin":"$skin","locale":"$loc"}"""
@@ -27,11 +28,13 @@ object SettingsJsonCodec {
         val t = raw.trim()
         if (t.isEmpty()) return null
         val name = stringField(t, "name") ?: return null
-        val statusName = stringField(t, "status") ?: IcStatus.Available.resourceName
+        val statusRaw = stringField(t, "status") ?: IcStatus.Available.name
         val text = stringField(t, "text") ?: ""
         val skin = stringField(t, "skin") ?: "classic_dark"
         val locale = AppLocale.fromCode(stringField(t, "locale"))
-        val status = IcStatus.fromResourceName(statusName) ?: IcStatus.Available
+        val status = IcStatus.entries.find { it.name.equals(statusRaw, ignoreCase = true) }
+            ?: IcStatus.fromResourceName(statusRaw)
+            ?: IcStatus.Available
         return UserSettings(
             displayName = name,
             status = status,

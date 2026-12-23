@@ -4,7 +4,7 @@ enum class Screen {
     SignIn,
     Contacts,
     Chat,
-    AtlasGallery,
+    Profile,
     PackPreview,
     Log,
     Settings,
