@@ -160,11 +160,26 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(modifier = Modifier.weight(1f)) {
-                    Spacer(Modifier.width(14.dp).height(14.dp).background(option.header, RoundedCornerShape(3.dp)))
+                    Spacer(
+                        modifier = Modifier
+                            .width(14.dp)
+                            .height(14.dp)
+                            .background(option.header, RoundedCornerShape(3.dp)),
+                    )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Spacer(modifier.width(14.dp).height(14.dp).background(option.accent, RoundedCornerShape(3.dp)))
+                    Spacer(
+                        modifier = Modifier
+                            .width(14.dp)
+                            .height(14.dp)
+                            .background(option.accent, RoundedCornerShape(3.dp)),
+                    )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Spacer(modifier.width(14.dp).height(14.dp).background(option.background, RoundedCornerShape(3.dp)))
+                    Spacer(
+                        modifier = Modifier
+                            .width(14.dp)
+                            .height(14.dp)
+                            .background(option.background, RoundedCornerShape(3.dp)),
+                    )
                 }
                 Column(modifier = Modifier.weight(2f)) {
                     Text(option.name, color = skin.onBackground, fontWeight = FontWeight.Medium, fontSize = 14.sp)
