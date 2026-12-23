@@ -19,7 +19,8 @@ object NetworkSession {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log get() = LogLocator.logger
     private var mode: NetworkMode = NetworkMode.EncryptedLoopback
-    private var protocol: ChatProtocol = EncryptedLoopbackProtocol()
+    // Lazy: do not construct crypto/pipe until first connect (safer cold start).
+    private var protocol: ChatProtocol? = null
 
     var state by mutableStateOf(ConnectionState.Disconnected)
         private set
@@ -36,8 +37,16 @@ object NetworkSession {
     private var signedUin: String = ""
     private var msgSeq = 0L
 
-    init {
-        protocol.setListener { event -> handleEvent(event) }
+    private fun ensureProtocol(): ChatProtocol {
+        val existing = protocol
+        if (existing != null) return existing
+        val created = when (mode) {
+            NetworkMode.EncryptedLoopback -> EncryptedLoopbackProtocol()
+            NetworkMode.PlainMock -> MockChatProtocol()
+        }
+        created.setListener { event -> handleEvent(event) }
+        protocol = created
+        return created
     }
 
     private fun handleEvent(event: ProtocolEvent) {
@@ -99,21 +108,37 @@ object NetworkSession {
             code = "NET_CONNECT",
             detail = "uin=${uin.ifBlank { "(empty)" }}",
         )
-        return when (val r = protocol.login(uin, password)) {
-            is NetResult.Ok -> true
-            is NetResult.Err -> {
-                if (state != ConnectionState.Error) {
-                    state = ConnectionState.Error
-                    statusText = "Ошибка"
-                    lastError = r.message
+        return try {
+            when (val r = ensureProtocol().login(uin, password)) {
+                is NetResult.Ok -> true
+                is NetResult.Err -> {
+                    if (state != ConnectionState.Error) {
+                        state = ConnectionState.Error
+                        statusText = "Ошибка"
+                        lastError = r.message
+                    }
+                    false
                 }
-                false
             }
+        } catch (t: Throwable) {
+            state = ConnectionState.Error
+            statusText = "Сбой сети"
+            lastError = t.message ?: t::class.simpleName
+            log.warn(
+                where = "NetworkSession.connect",
+                message = "Исключение при connect",
+                code = "NET_CRASH",
+                detail = lastError,
+            )
+            false
         }
     }
 
     fun disconnect() {
-        protocol.logout()
+        try {
+            protocol?.logout()
+        } catch (_: Throwable) {
+        }
         state = ConnectionState.Disconnected
         statusText = "Не в сети"
         signedUin = ""
@@ -132,8 +157,9 @@ object NetworkSession {
             return
         }
         val clientMsgId = "c-${++msgSeq}-${Random.nextInt(1000, 9999)}"
+        val p = protocol ?: return
         scope.launch {
-            when (val r = protocol.sendText(contactId, text, clientMsgId)) {
+            when (val r = p.sendText(contactId, text, clientMsgId)) {
                 is NetResult.Ok -> Unit
                 is NetResult.Err -> {
                     lastError = "${r.code} ${r.message}"
@@ -147,11 +173,7 @@ object NetworkSession {
             disconnect()
         }
         mode = newMode
-        protocol = when (newMode) {
-            NetworkMode.EncryptedLoopback -> EncryptedLoopbackProtocol()
-            NetworkMode.PlainMock -> MockChatProtocol()
-        }
-        protocol.setListener { event -> handleEvent(event) }
+        protocol = null // recreate on next connect
         log.info(
             where = "NetworkSession.useMode",
             message = "Режим сети",

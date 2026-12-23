@@ -1,8 +1,11 @@
 package icq.theme
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -13,28 +16,34 @@ import icq.resources.statuses
 import org.jetbrains.compose.resources.imageResource
 
 /**
- * Loads theme atlases from composeResources/drawable.
- * StatusSprite lives in StatusSprite.kt (neon icons + atlas fallback).
+ * Theme atlases. If a drawable is missing at runtime, UI falls back to placeholders
+ * instead of crashing the process.
  */
 object AtlasBitmaps {
     @Composable
-    fun emoticons(): ImageBitmap = imageResource(Res.drawable.emoticons)
+    fun emoticonsOrNull(): ImageBitmap? = runCatching {
+        imageResource(Res.drawable.emoticons)
+    }.getOrNull()
 
     @Composable
-    fun statuses(): ImageBitmap = imageResource(Res.drawable.statuses)
+    fun statusesOrNull(): ImageBitmap? = runCatching {
+        imageResource(Res.drawable.statuses)
+    }.getOrNull()
 
     @Composable
-    fun icons16(): ImageBitmap = imageResource(Res.drawable.icons16)
+    fun icons16OrNull(): ImageBitmap? = runCatching {
+        imageResource(Res.drawable.icons16)
+    }.getOrNull()
 }
 
 @Composable
-fun rememberEmoticonAtlas(): ImageBitmap = AtlasBitmaps.emoticons()
+fun rememberEmoticonAtlas(): ImageBitmap? = AtlasBitmaps.emoticonsOrNull()
 
 @Composable
-fun rememberStatusAtlas(): ImageBitmap = AtlasBitmaps.statuses()
+fun rememberStatusAtlas(): ImageBitmap? = AtlasBitmaps.statusesOrNull()
 
 @Composable
-fun rememberIcons16Atlas(): ImageBitmap = AtlasBitmaps.icons16()
+fun rememberIcons16Atlas(): ImageBitmap? = AtlasBitmaps.icons16OrNull()
 
 @Composable
 fun EmoticonSprite(
@@ -43,6 +52,17 @@ fun EmoticonSprite(
     size: Dp = 24.dp,
 ) {
     val bitmap = rememberEmoticonAtlas()
-    val frame = remember(index) { IcAtlas.emoticon(index) }
-    AtlasSprite(atlas = bitmap, frame = frame, modifier = modifier, size = size)
+    if (bitmap != null) {
+        val frame = remember(index) {
+            runCatching { IcAtlas.emoticon(index) }.getOrNull()
+        }
+        if (frame != null) {
+            AtlasSprite(atlas = bitmap, frame = frame, modifier = modifier, size = size)
+            return
+        }
+    }
+    // Placeholder so missing atlas never kills the process.
+    Canvas(modifier = modifier.size(size)) {
+        drawCircle(Color(0xFF7EB5E6), radius = this.size.minDimension / 2.4f)
+    }
 }
