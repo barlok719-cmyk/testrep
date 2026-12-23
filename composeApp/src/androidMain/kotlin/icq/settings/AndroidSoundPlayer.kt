@@ -9,22 +9,39 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 /**
- * Temporary tones until original ICQ WAV/MID are extracted from the JAR.
+ * System tones until original ICQ samples are extracted from the JAR.
+ * play* methods respect SoundLocator.settings (volume, toggles, vibe).
  */
 class AndroidSoundPlayer(
     context: Context,
 ) : SoundPlayer {
 
     private val app = context.applicationContext
-    private val tone by lazy {
-        try {
-            ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    private var volumePercent: Int = 80
+    private var tone: ToneGenerator? = null
 
     private fun cfg() = SoundLocator.settings
+
+    private fun ensureTone(): ToneGenerator? {
+        if (tone == null) {
+            try {
+                tone = ToneGenerator(AudioManager.STREAM_MUSIC, volumePercent.coerceIn(0, 100))
+            } catch (_: Throwable) {
+                tone = null
+            }
+        }
+        return tone
+    }
+
+    override fun applyVolume(volume0to100: Int) {
+        volumePercent = volume0to100.coerceIn(0, 100)
+        try {
+            tone?.release()
+        } catch (_: Throwable) {
+        }
+        tone = null
+        ensureTone()
+    }
 
     override fun playIncoming() {
         val s = cfg()
@@ -33,19 +50,25 @@ class AndroidSoundPlayer(
             val t = when (s.incomingSoundId) {
                 "soft" -> ToneGenerator.TONE_PROP_ACK
                 "icq" -> ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD
+                "high" -> ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE
                 else -> ToneGenerator.TONE_PROP_BEEP
             }
-            tone?.startTone(t, 180)
+            val dur = when (s.incomingSoundId) {
+                "high" -> 280
+                "soft" -> 120
+                else -> 180
+            }
+            ensureTone()?.startTone(t, dur)
         } catch (_: Throwable) {
         }
-        if (s.vibrationEnabled) vibrateShort()
+        if (s.vibrationEnabled && s.vibePattern != "off") vibratePattern(s.vibePattern)
     }
 
     override fun playTyping() {
         val s = cfg()
         if (!s.masterEnabled || !s.typingEnabled || s.typingSoundId == "off") return
         try {
-            tone?.startTone(ToneGenerator.TONE_PROP_PROMPT, 40)
+            ensureTone()?.startTone(ToneGenerator.TONE_PROP_PROMPT, 35)
         } catch (_: Throwable) {
         }
     }
@@ -54,27 +77,40 @@ class AndroidSoundPlayer(
         val s = cfg()
         if (!s.masterEnabled || !s.sentEnabled) return
         try {
-            tone?.startTone(ToneGenerator.TONE_PROP_ACK, 60)
+            ensureTone()?.startTone(ToneGenerator.TONE_PROP_ACK, 50)
         } catch (_: Throwable) {
         }
     }
 
-    override fun vibrateShort() {
-        if (!cfg().vibrationEnabled) return
+    override fun vibratePreview() {
+        val s = cfg()
+        if (!s.vibrationEnabled || s.vibePattern == "off") return
+        vibratePattern(s.vibePattern)
+    }
+
+    private fun vibratePattern(pattern: String) {
         try {
             val v = if (Build.VERSION.SDK_INT >= 31) {
-                val vm = app.getSystemService(VibratorManager::class.java)
-                vm?.defaultVibrator
+                app.getSystemService(VibratorManager::class.java)?.defaultVibrator
             } else {
                 @Suppress("DEPRECATION")
                 app.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-            if (v == null || !v.hasVibrator()) return
+            } ?: return
+            if (!v.hasVibrator()) return
             if (Build.VERSION.SDK_INT >= 26) {
-                v.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
+                val effect = when (pattern) {
+                    "double" -> VibrationEffect.createWaveform(longArrayOf(0, 40, 60, 40), -1)
+                    "long" -> VibrationEffect.createOneShot(160, VibrationEffect.DEFAULT_AMPLITUDE)
+                    else -> VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)
+                }
+                v.vibrate(effect)
             } else {
                 @Suppress("DEPRECATION")
-                v.vibrate(40)
+                when (pattern) {
+                    "double" -> v.vibrate(longArrayOf(0, 40, 60, 40), -1)
+                    "long" -> v.vibrate(160)
+                    else -> v.vibrate(40)
+                }
             }
         } catch (_: Throwable) {
         }

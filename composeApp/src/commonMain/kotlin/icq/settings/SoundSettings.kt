@@ -2,7 +2,7 @@ package icq.settings
 
 /**
  * Sound / vibration preferences.
- * Actual playback: Android SoundPlayer (system tones for now; JAR sounds later).
+ * Volume 0..100. Vibe patterns: off / short / double / long.
  */
 data class SoundSettings(
     val masterEnabled: Boolean = true,
@@ -12,6 +12,8 @@ data class SoundSettings(
     val vibrationEnabled: Boolean = true,
     val incomingSoundId: String = "msg",
     val typingSoundId: String = "type",
+    val volume: Int = 80,
+    val vibePattern: String = "short",
 ) {
     companion object {
         val Default = SoundSettings()
@@ -20,6 +22,7 @@ data class SoundSettings(
             "msg" to "Сообщение",
             "icq" to "ICQ classic",
             "soft" to "Тихий",
+            "high" to "Громкий",
             "off" to "Выкл",
         )
 
@@ -28,6 +31,13 @@ data class SoundSettings(
             "click" to "Клик",
             "off" to "Выкл",
         )
+
+        val vibeChoices = listOf(
+            "off" to "Выкл",
+            "short" to "Короткая",
+            "double" to "Двойная",
+            "long" to "Длинная",
+        )
     }
 }
 
@@ -35,14 +45,16 @@ interface SoundPlayer {
     fun playIncoming()
     fun playTyping()
     fun playSent()
-    fun vibrateShort()
+    fun vibratePreview()
+    fun applyVolume(volume0to100: Int)
 }
 
 object NoOpSoundPlayer : SoundPlayer {
     override fun playIncoming() = Unit
     override fun playTyping() = Unit
     override fun playSent() = Unit
-    override fun vibrateShort() = Unit
+    override fun vibratePreview() = Unit
+    override fun applyVolume(volume0to100: Int) = Unit
 }
 
 object SoundLocator {
@@ -55,5 +67,11 @@ object SoundLocator {
     fun install(player: SoundPlayer, settings: SoundSettings = SoundSettings.Default) {
         this.player = player
         this.settings = settings
+        player.applyVolume(settings.volume)
+    }
+
+    fun update(settings: SoundSettings) {
+        this.settings = settings
+        player.applyVolume(settings.volume)
     }
 }

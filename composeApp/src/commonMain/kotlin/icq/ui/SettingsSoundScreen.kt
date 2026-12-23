@@ -5,13 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +39,7 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
 
     fun apply(next: SoundSettings) {
         cfg = next
-        SoundLocator.settings = next
+        SoundLocator.update(next)
     }
 
     Column(
@@ -78,58 +78,70 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
         }
         ToggleRow(if (ru) "Вибрация" else "Vibration", cfg.vibrationEnabled) {
             apply(cfg.copy(vibrationEnabled = it))
+            if (it) SoundLocator.player.vibratePreview()
         }
 
         Text(
-            if (ru) "Звук входящего" else "Incoming sound",
+            if (ru) "Громкость: ${cfg.volume}%" else "Volume: ${cfg.volume}%",
+            color = skin.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
+        )
+        Slider(
+            value = cfg.volume.toFloat(),
+            onValueChange = { v ->
+                val iv = v.toInt().coerceIn(0, 100)
+                apply(cfg.copy(volume = iv))
+            },
+            onValueChangeFinished = {
+                SoundLocator.player.playIncoming()
+            },
+            valueRange = 0f..100f,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+
+        Text(
+            if (ru) "Звук входящего (тап = прослушать)" else "Incoming sound (tap to preview)",
             color = skin.muted,
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
         )
         SoundSettings.incomingChoices.forEach { (id, label) ->
-            val sel = cfg.incomingSoundId == id
-            Text(
-                label,
-                color = if (sel) skin.onBackground else skin.muted,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 3.dp)
-                    .background(if (sel) skin.header else skin.surface, RoundedCornerShape(8.dp))
-                    .border(if (sel) 2.dp else 1.dp, if (sel) skin.accent else skin.muted.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
-                    .clickable {
-                        apply(cfg.copy(incomingSoundId = id))
-                        SoundLocator.player.playIncoming()
-                    }
-                    .padding(12.dp),
-            )
+            ChoiceRow(label, cfg.incomingSoundId == id) {
+                apply(cfg.copy(incomingSoundId = id))
+                SoundLocator.player.playIncoming()
+            }
         }
 
         Text(
-            if (ru) "Звук «печатает»" else "Typing sound",
+            if (ru) "Звук «печатает» (тап = прослушать)" else "Typing sound (tap to preview)",
             color = skin.muted,
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
         )
         SoundSettings.typingChoices.forEach { (id, label) ->
-            val sel = cfg.typingSoundId == id
-            Text(
-                label,
-                color = if (sel) skin.onBackground else skin.muted,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 3.dp)
-                    .background(if (sel) skin.header else skin.surface, RoundedCornerShape(8.dp))
-                    .clickable {
-                        apply(cfg.copy(typingSoundId = id))
-                        SoundLocator.player.playTyping()
-                    }
-                    .padding(12.dp),
-            )
+            ChoiceRow(label, cfg.typingSoundId == id) {
+                apply(cfg.copy(typingSoundId = id))
+                SoundLocator.player.playTyping()
+            }
+        }
+
+        Text(
+            if (ru) "Вибрация (тап = попробовать)" else "Vibration (tap to try)",
+            color = skin.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
+        )
+        SoundSettings.vibeChoices.forEach { (id, label) ->
+            ChoiceRow(label, cfg.vibePattern == id) {
+                apply(cfg.copy(vibePattern = id, vibrationEnabled = id != "off"))
+                SoundLocator.player.vibratePreview()
+            }
         }
 
         Text(
             if (ru)
-                "Пока системные тоны. Звуки из оригинальной ICQ подключим после вырезки из JAR."
+                "Сейчас системные тоны. Звуки из оригинальной ICQ — после вырезки из JAR."
             else
                 "System tones for now. Original ICQ sounds after JAR extract.",
             color = skin.muted,
@@ -153,4 +165,24 @@ private fun ToggleRow(title: String, value: Boolean, onChange: (Boolean) -> Unit
         Text(title, color = skin.onBackground, modifier = Modifier.weight(1f), fontSize = 14.sp)
         Switch(checked = value, onCheckedChange = onChange)
     }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    val skin = appSkin
+    Text(
+        label,
+        color = if (selected) skin.onBackground else skin.muted,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .background(if (selected) skin.header else skin.surface, RoundedCornerShape(8.dp))
+            .border(
+                if (selected) 2.dp else 1.dp,
+                if (selected) skin.accent else skin.muted.copy(alpha = 0.25f),
+                RoundedCornerShape(8.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+    )
 }
