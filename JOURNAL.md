@@ -1,9 +1,198 @@
 # Журнал проекта — ZombiQ
 
-**Версия:** 0.1.9 · 23 декабря 2026
+> **Правило:** этот файл — долговременная память проекта.  
+> Не очищать и не затирать прошлые записи. Только дописывать.  
+> Сюда же — ошибки сборок, идеи, решения, откаты, долги по архитектуре.
 
-## 0.1.9 — фикс статуса + звук
+---
 
+## Текущее состояние (24 декабря 2026)
+
+| Параметр | Значение |
+|----------|----------|
+| Продукт | ZombiQ (ICQ/Jimm-стиль, KMP + Compose) |
+| Репозиторий | https://github.com/barlok719-cmyk/testrep |
+| Рабочая ветка cleanup | `architecture/cleanup-0.2.0` |
+| main | **не менять** до проверки cleanup |
+| Последний cleanup-коммит | `1e252de` |
+| APK CI | workflow `Build Android APK`, запуск на ветке cleanup |
+
+**Ссылка на ветку:**  
+https://github.com/barlok719-cmyk/testrep/tree/architecture/cleanup-0.2.0
+
+**Ссылка на Actions (сборка APK):**  
+https://github.com/barlok719-cmyk/testrep/actions
+
+---
+
+## 0.2.0 — Architecture Cleanup (в работе)
+
+Цель ТЗ: стабилизировать основу, не переписывать UI, не ломать функции, подготовить Mock / Loopback / Real, сессии, сообщения, хранение, крипту, аккаунты.
+
+### Сделано на ветке `architecture/cleanup-0.2.0`
+
+#### Этап 1 — Аудит
+- Зафиксированы модули: `composeApp` = актуальный код; `src/` = legacy theme skeleton
+- Дубли: `ChatProtocol` (живой) vs `ChatTransport` (мёртвый)
+- Глобальный `NetworkSession` object
+- `WireText` на разделителе `|`
+- `CryptoSession` глобальный + детерминированный ключ от UIN
+- iOS crypto = XOR (не шифрование)
+- `FakeRoster` зашит в UI и сеть
+- `PersistentMessageStore` без синхронизации записи
+- Нет статусов сообщений, нет Account-слоя
+
+#### Этап 2 — Сетевой слой
+- Единый контракт `ChatProtocol`
+- `ProtocolFactory` — единственная точка создания реализаций
+- `NetworkMode`: PlainMock / EncryptedLoopback / Real
+- `RealChatProtocol` stub (`REAL_NOT_IMPLEMENTED`)
+- `MockConfig` + лимиты: контакты 100, группы 20, задачи 2, очередь событий 100
+- `MockChatProtocol`: отмена jobs на logout, bounded event queue
+- `ChatTransport` → `@Deprecated`
+- `ConnectionState`: + Authenticating, Authenticated, Reconnecting
+- `NetworkSession` через фабрику; защита от duplicate connect
+
+#### Этап 3 — Сессии
+- `NetworkSession.signOut()`: disconnect + `CryptoSession.close` + сброс roster/seq/error
+- Все пути выхода: `IcApp` (×2), `ContactsScreen`, `SettingsAccountScreen` → `signOut()`
+
+#### Этап 4 — Сообщения и хранение
+- `MessageStatus`: Queued, Sending, Sent, Delivered, Read, Failed
+- `ChatMessage`: + `clientMsgId`, `serverMsgId`, `status`
+- ACK обновляет существующее сообщение (не создаёт дубликат)
+- Offline / ошибка отправки → `Failed`
+- `PersistentMessageStore`: Mutex на запись (нет гонки во временный файл)
+- `MessageJsonCodec`: сохраняет st/cmid/smid, старые файлы читаются
+
+#### Этап 5 — Формат (частично)
+- `WireModels.kt` + `WIRE_FORMAT_VERSION = 1` (заготовка под kotlinx.serialization)
+- Документ `docs/architecture/STAGE5_WIRE.md`
+- **Ещё не сделано:** замена `WireText` (`|`) в Loopback на структурированный JSON
+
+#### Этап 6 — Криптография (частично)
+- Явно помечено: **не E2EE**, provisional
+- iOS XOR задокументирован как небезопасная заглушка
+- Android AES-GCM только для demo Loopback
+- **Ещё не сделано:** per-session keys, KEX, убрать глобальный CryptoSession, CryptoKit на iOS
+
+#### Этап 7 — UI
+- Дизайн/навигация не менялись
+- UI ходит в сеть через `NetworkSession`, не создаёт Mock напрямую
+- **Ещё не сделано:** иконки статусов доставки в пузырях, ViewModel-слой, отвязка FakeRoster
+
+#### Этап 8 — Финальная проверка
+- Ветка на GitHub ✅
+- CI APK запущен (нужно смотреть результат Actions)
+- Автотесты сетевого слоя — **нет**
+- iOS в CI — **не проверялся**
+
+Документы cleanup:
+- `docs/architecture/STAGE2_NETWORK.md`
+- `docs/architecture/STAGE5_WIRE.md`
+- `docs/architecture/CLEANUP_0.2.0_REPORT.md`
+- `scripts/build-debug-apk.sh`
+
+---
+
+## ЧТО ЕЩЁ НАДО СДЕЛАТЬ (приоритетный backlog)
+
+### A. Закрыть cleanup 0.2.0
+1. **Дождаться / починить сборку APK** в Actions на ветке cleanup  
+2. Smoke вручную: Splash → SignIn → Contacts → Chat → отправка → SignOut  
+3. Если APK красный — разбор лога, фикс, повторный `workflow_dispatch`  
+4. После зелёного APK и smoke — **не мержить в main** без явного решения
+
+### B. Сеть / протокол (долг этапа 5)
+5. Убрать `WireText` `|` → JSON (kotlinx.serialization) внутри Loopback  
+6. Версионирование wire (`WIRE_FORMAT_VERSION`) на реальном кадре  
+7. Тесты: Unicode, эмодзи, `|` внутри текста, длинные сообщения, битые данные
+
+### C. Сообщения (долг этапа 4)
+8. Очередь исходящих, переживающая рестарт приложения  
+9. Повторная отправка Failed без дубликатов  
+10. Иконки/текст статуса в `ChatScreen`  
+11. Постраничная загрузка истории (не грузить всё при открытии чата)
+
+### D. Криптография (долг этапа 6)
+12. iOS: заменить XOR на CryptoKit AES-GCM  
+13. Убрать глобальный `CryptoSession` → per-connection session  
+14. Не использовать UIN как секрет; не password-заглушку `"anon"`  
+15. Нигде в UI не писать «E2EE», пока нет KEX и аудита
+
+### E. Контакты / roster
+16. `RosterRepository` / единый источник контактов  
+17. Mock roster через тот же контракт, что будущий Real  
+18. Убрать прямые вызовы `FakeRoster` из `IcApp` / `NetworkSession` где возможно
+
+### F. Аккаунты (ТЗ §17) — архитектура, не обязательно полный UI
+19. Модель `Account`: internalId ≠ public UIN  
+20. `AccountService` / `AccountRepository` интерфейс  
+21. `MockAccountService` (тестовые аккаунты, без реальных паролей)  
+22. User session отдельно от network session (токен, restore после рестарта)  
+23. Экраны: регистрация / восстановление — можно заглушки навигации в стиле ZombiQ
+
+### G. Тесты и CI
+24. Unit-тесты: Mock limits, logout cancels jobs, message status, codec Unicode  
+25. CI: не только APK, но и `test` / `check`  
+26. Зафиксировать: iOS не в CI = открытый долг
+
+### H. Продуктовые идеи (не блокеры архитектуры)
+27. Звуки из JAR ICQ  
+28. Свой смайлпак / парсер `.ini`  
+29. Кастом PNG на splash  
+30. TCP / реальный backend (только через `ChatProtocol` + `Real`)  
+31. Темы, уведомления, вложения, поиск, группы
+
+---
+
+## Известные ошибки и ограничения (память)
+
+| ID | Описание | Где | Статус |
+|----|----------|-----|--------|
+| E001 | Regex в SettingsJsonCodec ломал загрузку настроек | 0.1.9 | Исправлено (ручной парсер) |
+| E002 | `WireText` ломает текст с символом `\|` | Loopback | Открыто |
+| E003 | iOS PlatformCrypto = XOR | iosMain | Открыто (помечено) |
+| E004 | Глобальный CryptoSession + salt от UIN | commonMain | Открыто (помечено) |
+| E005 | ChatTransport мёртвый дубликат | net/ | Deprecated |
+| E006 | SignOut раньше мог не звать disconnect | UI | Исправлено (signOut) |
+| E007 | Нет автотестов сети/сообщений | CI | Открыто |
+| E008 | APK в локальной песочнице Grok нестабилен (SDK /tmp) | devops | Обход: GitHub Actions |
+| E009 | Fine-grained PAT без Contents:Write → 403 push | GitHub | Нужен classic `repo` или FG с Contents R/W |
+| E010 | Delivery status в UI ещё не рисуется | ChatScreen | Модель есть, UI нет |
+
+---
+
+## Идеи и решения (не терять)
+
+- **Один контракт сети** — UI никогда не знает Mock vs Real. Замена backend = новая реализация `ChatProtocol`.  
+- **Лимиты Mock ≠ лимиты Real** — `MockConfig` только для демо.  
+- **Loopback ≠ «в сети»** — в статус-баре уже пишется имя режима (`EncryptedLoopback` / `PlainMock`). Не выдавать за сервер.  
+- **Сообщение: local id + clientMsgId + serverMsgId** — ACK только updateStatus, не новый bubble.  
+- **Журнал = память** — ошибки CI, токены (не хранить секреты!), решения по merge писать сюда новыми секциями с датой.  
+- **main священен** до зелёного APK + smoke на cleanup-ветке.
+
+---
+
+## История версий (хроника, не удалять)
+
+### 0.2.0-stage2 — Network layer (architecture cleanup)
+**Branch:** `architecture/cleanup-0.2.0`  
+- Unified `ChatProtocol`; `ProtocolFactory`  
+- `NetworkMode.Real` + `RealChatProtocol`  
+- `MockConfig` + bounded Mock  
+- safer disconnect; no duplicate connect  
+- `ChatTransport` deprecated  
+- `ConnectionState` extended  
+
+### 0.2.0 stages 3–6 (сжато)
+- signOut полный  
+- MessageStatus + client/server ids + ACK update  
+- PersistentMessageStore Mutex  
+- WireModels + codec fields  
+- crypto provisional docs  
+
+### 0.1.9 — фикс статуса + звук
 **Причина сброса статуса:** баг Regex в `SettingsJsonCodec`  
 (`Missing closing bracket in character class` → `SET_LOAD_FAIL` → всегда дефолт).
 
@@ -17,25 +206,23 @@
 
 Пока системные тоны; звуки из JAR ICQ — следующим этапом.
 
-## 0.1.8
+### 0.1.8
 Splash, меню настроек, смайлы `[s:N]` в статусе, SharedPreferences.
 
-## Дальше
-1. Звуки из JAR  
-2. Свой смайлпак  
-3. Твой PNG на splash  
-4. TCP  
+---
 
+## Шаблон новой записи (копировать вниз)
 
-## 0.2.0-stage2 — Network layer (architecture cleanup)
+```
+### YYYY-MM-DD — краткий заголовок
+- Что сделали:
+- Ошибки:
+- Идеи:
+- Следующий шаг:
+```
 
-**Branch:** `architecture/cleanup-0.2.0`
-
-- Unified `ChatProtocol` contract documented; single entry via `ProtocolFactory`
-- Added `NetworkMode.Real` + `RealChatProtocol` stub
-- `MockConfig` + bounded `MockChatProtocol` (task/event/roster limits, cancel on logout)
-- `NetworkSession` uses factory; safer disconnect; no duplicate connect
-- `ChatTransport` deprecated
-- `ConnectionState` extended (Authenticating, Authenticated, Reconnecting)
-
-UI / design / navigation unchanged.
+### 2026-12-24 — ветка cleanup на GitHub + журнал-память
+- Что сделали: push `architecture/cleanup-0.2.0`; запуск Build Android APK; журнал расширен backlog/ошибками/идеями  
+- Ошибки: fine-grained PAT без write (E009); локальная сборка APK в sandbox нестабильна (E008)  
+- Идеи: держать JOURNAL как единственную долгую память; main не трогать  
+- Следующий шаг: проверить результат Actions APK; при fail — лог в журнал; smoke после зелёного APK  
