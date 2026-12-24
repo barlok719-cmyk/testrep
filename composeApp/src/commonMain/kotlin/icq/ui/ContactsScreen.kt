@@ -73,8 +73,11 @@ fun ContactsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val stColor = when (session.state) {
-                ConnectionState.Connected -> skin.accent
-                ConnectionState.Connecting -> skin.accent
+                ConnectionState.Connected,
+                ConnectionState.Authenticated -> skin.accent
+                ConnectionState.Connecting,
+                ConnectionState.Authenticating,
+                ConnectionState.Reconnecting -> skin.accent
                 ConnectionState.Error -> skin.danger
                 ConnectionState.Disconnected -> skin.muted
             }

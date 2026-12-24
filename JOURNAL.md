@@ -226,3 +226,9 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
 - Ошибки: fine-grained PAT без write (E009); локальная сборка APK в sandbox нестабильна (E008)  
 - Идеи: держать JOURNAL как единственную долгую память; main не трогать  
 - Следующий шаг: проверить результат Actions APK; при fail — лог в журнал; smoke после зелёного APK  
+
+### 2026-12-24 — CI APK fail + fix
+- Что сделали: разбор Actions run 51535980224
+- Ошибки: `ContactsScreen.kt:75` — when по ConnectionState не exhaustive после добавления Authenticating/Authenticated/Reconnecting (E011)
+- Идеи: любое расширение enum → искать все when без else
+- Следующий шаг: фикс when → push → повторный workflow_dispatch
