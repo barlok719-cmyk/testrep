@@ -25,3 +25,17 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
 2. Свой смайлпак  
 3. Твой PNG на splash  
 4. TCP  
+
+
+## 0.2.0-stage2 — Network layer (architecture cleanup)
+
+**Branch:** `architecture/cleanup-0.2.0`
+
+- Unified `ChatProtocol` contract documented; single entry via `ProtocolFactory`
+- Added `NetworkMode.Real` + `RealChatProtocol` stub
+- `MockConfig` + bounded `MockChatProtocol` (task/event/roster limits, cancel on logout)
+- `NetworkSession` uses factory; safer disconnect; no duplicate connect
+- `ChatTransport` deprecated
+- `ConnectionState` extended (Authenticating, Authenticated, Reconnecting)
+
+UI / design / navigation unchanged.

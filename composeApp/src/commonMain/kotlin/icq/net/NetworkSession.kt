@@ -13,12 +13,24 @@ import icq.log.warn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
+/**
+ * Session façade over [ChatProtocol].
+ *
+ * Stage 2: uses [ProtocolFactory], supports Mock / Loopback / Real,
+ * improves disconnect (cancel protocol + clear listener).
+ * Full lifecycle object removal and multi-account is Stage 3.
+ *
+ * UI should not construct protocols; only call connect / disconnect / sendMessage.
+ */
 object NetworkSession {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scopeJob = SupervisorJob()
+    private val scope = CoroutineScope(scopeJob + Dispatchers.Default)
     private val log get() = LogLocator.logger
+
     private var mode: NetworkMode = NetworkMode.EncryptedLoopback
     private var protocol: ChatProtocol? = null
 
@@ -37,6 +49,8 @@ object NetworkSession {
     private var signedUin: String = ""
     private var msgSeq = 0L
 
+    fun currentMode(): NetworkMode = mode
+
     fun applyRoster(roster: List<ContactGroup>) {
         groups = roster
     }
@@ -44,12 +58,15 @@ object NetworkSession {
     private fun ensureProtocol(): ChatProtocol {
         val existing = protocol
         if (existing != null) return existing
-        val created = when (mode) {
-            NetworkMode.EncryptedLoopback -> EncryptedLoopbackProtocol()
-            NetworkMode.PlainMock -> MockChatProtocol()
-        }
+        val created = ProtocolFactory.create(mode)
         created.setListener { event -> handleEvent(event) }
         protocol = created
+        log.info(
+            where = "NetworkSession",
+            message = "Protocol created",
+            code = "NET_PROTO",
+            detail = mode.name,
+        )
         return created
     }
 
@@ -102,6 +119,21 @@ object NetworkSession {
     }
 
     suspend fun connect(uin: String, password: String): Boolean {
+        // Avoid duplicate connections
+        if (state == ConnectionState.Connecting ||
+            state == ConnectionState.Authenticating ||
+            state == ConnectionState.Connected ||
+            state == ConnectionState.Authenticated
+        ) {
+            log.warn(
+                where = "NetworkSession.connect",
+                message = "Already connecting/connected — ignored",
+                code = "NET_DUP",
+                detail = state.name,
+            )
+            return state == ConnectionState.Connected || state == ConnectionState.Authenticated
+        }
+
         state = ConnectionState.Connecting
         statusText = "Подключение…"
         lastError = null
@@ -111,9 +143,18 @@ object NetworkSession {
             code = "NET_CONNECT",
             detail = "uin=${uin.ifBlank { "(empty)" }}",
         )
+
+        state = ConnectionState.Authenticating
         return try {
             when (val r = ensureProtocol().login(uin, password)) {
-                is NetResult.Ok -> true
+                is NetResult.Ok -> {
+                    // AuthOk event may already have set Connected
+                    if (state != ConnectionState.Connected && state != ConnectionState.Error) {
+                        state = ConnectionState.Connected
+                        statusText = "В сети · ${mode.name}"
+                    }
+                    true
+                }
                 is NetResult.Err -> {
                     if (state != ConnectionState.Error) {
                         state = ConnectionState.Error
@@ -137,24 +178,33 @@ object NetworkSession {
         }
     }
 
+    /**
+     * Full teardown: protocol logout (cancels jobs), clear listener reference,
+     * drop protocol instance so next connect creates a fresh one.
+     */
     fun disconnect() {
         try {
+            protocol?.setListener(null)
             protocol?.logout()
         } catch (_: Throwable) {
         }
+        protocol = null
         state = ConnectionState.Disconnected
         statusText = "Не в сети"
         signedUin = ""
+        lastError = null
+        // Cancel outstanding send launches from this session
+        scopeJob.children.forEach { it.cancel() }
         log.info(where = "NetworkSession.disconnect", message = "Отключено", code = "NET_OFF")
     }
 
     fun sendMessage(contactId: String, text: String) {
-        if (state != ConnectionState.Connected) {
+        if (state != ConnectionState.Connected && state != ConnectionState.Authenticated) {
             log.warn(
                 where = "NetworkSession.send",
                 message = "Нет соединения — только локальная история",
                 code = "NET_OFFLINE",
-                detail = "contactId=$contactId",
+                detail = "contactId=$contactId state=$state",
             )
             return
         }
@@ -171,7 +221,7 @@ object NetworkSession {
     }
 
     fun useMode(newMode: NetworkMode) {
-        if (state == ConnectionState.Connected || state == ConnectionState.Connecting) {
+        if (state != ConnectionState.Disconnected && state != ConnectionState.Error) {
             disconnect()
         }
         mode = newMode

@@ -78,8 +78,9 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         serverJob = null
         presenceJob = null
         pipe = null
+        listener = null
         CryptoSession.close()
-        log.info("EncPipe", "logout", code = "CRYPTO_OUT")
+        log.info("EncPipe", "logout — jobs cancelled", code = "CRYPTO_OUT")
     }
 
     override suspend fun sendText(

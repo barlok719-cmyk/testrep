@@ -11,28 +11,52 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 
 /**
- * Extended mock protocol: structured events, delivery ack, presence ticks.
- * Not encrypted — crypto plugs in above/below this layer later.
+ * Bounded Mock protocol for development and demos.
+ *
+ * Rules (architecture 0.2.0):
+ * - Lives behind [ChatProtocol]; UI never constructs it directly
+ * - Background work off UI thread
+ * - Limited concurrent tasks, event queue, contacts, messages
+ * - No infinite generation; all jobs cancelled on [logout]
+ * - Does not start automatically in production paths
  */
-class MockChatProtocol : ChatProtocol {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+class MockChatProtocol(
+    private val config: MockConfig = MockConfig.Default,
+) : ChatProtocol {
+
+    private val scopeJob = SupervisorJob()
+    private val scope = CoroutineScope(scopeJob + Dispatchers.Default)
     private val log get() = LogLocator.logger
     private var listener: ((ProtocolEvent) -> Unit)? = null
     private var presenceJob: Job? = null
+    private var activeReplyJobs = 0
+    private val replyMutex = Mutex()
     private var seq = 0L
     private var online = false
+    private val eventMutex = Mutex()
+    private val eventBuffer = ArrayDeque<ProtocolEvent>(config.maxEventQueue)
 
     override fun setListener(listener: ((ProtocolEvent) -> Unit)?) {
         this.listener = listener
     }
 
-    private fun emit(event: ProtocolEvent) {
+    private suspend fun emit(event: ProtocolEvent) {
+        eventMutex.withLock {
+            if (eventBuffer.size >= config.maxEventQueue) {
+                eventBuffer.removeFirst()
+                log.debug("MockProtocol", "event queue full — drop oldest", code = "MOCK_DROP")
+            }
+            eventBuffer.addLast(event)
+        }
         listener?.invoke(event)
         when (event) {
             is ProtocolEvent.ServerError ->
@@ -64,7 +88,7 @@ class MockChatProtocol : ChatProtocol {
     }
 
     override suspend fun login(uin: String, password: String): NetResult<Unit> {
-        delay(500)
+        delay(300)
         if (password == "fail") {
             emit(ProtocolEvent.AuthFail("401", "Неверный пароль (mock)"))
             return NetResult.Err("401", "Неверный пароль (mock)")
@@ -72,9 +96,16 @@ class MockChatProtocol : ChatProtocol {
         online = true
         val id = uin.ifBlank { "guest" }
         emit(ProtocolEvent.AuthOk(id))
-        val contacts = FakeRoster.groups.sumOf { it.contacts.size }
-        emit(ProtocolEvent.RosterSnapshot(FakeRoster.groups.size, contacts))
-        startPresenceLoop()
+
+        val limitedGroups = FakeRoster.groups
+            .take(config.maxGroups)
+            .map { g ->
+                val perGroup = maxOf(1, config.maxContacts / maxOf(1, config.maxGroups))
+                g.copy(contacts = g.contacts.take(perGroup))
+            }
+        val contactCount = limitedGroups.sumOf { it.contacts.size }
+        emit(ProtocolEvent.RosterSnapshot(limitedGroups.size, contactCount))
+        startPresenceLoop(limitedGroups.flatMap { it.contacts }.map { it.id })
         log.info("MockProtocol", "login ok", code = "AUTH_OK", detail = id)
         return NetResult.Ok(Unit)
     }
@@ -83,7 +114,12 @@ class MockChatProtocol : ChatProtocol {
         online = false
         presenceJob?.cancel()
         presenceJob = null
-        log.info("MockProtocol", "logout", code = "AUTH_OUT")
+        // Cancel all child jobs (replies, presence); keep supervisor for potential reuse
+        scopeJob.children.forEach { it.cancel() }
+        listener = null
+        eventBuffer.clear()
+        activeReplyJobs = 0
+        log.info("MockProtocol", "logout — all tasks cancelled", code = "AUTH_OUT")
     }
 
     override suspend fun sendText(
@@ -94,8 +130,8 @@ class MockChatProtocol : ChatProtocol {
         if (!online) {
             return NetResult.Err("NET_OFFLINE", "Нет сессии")
         }
-        delay(150 + Random.nextLong(0, 250))
-        if (Random.nextInt(100) < 10) {
+        delay(100 + Random.nextLong(0, 150))
+        if (Random.nextInt(100) < config.sendErrorPercent) {
             emit(
                 ProtocolEvent.ServerError(
                     code = "502",
@@ -106,32 +142,47 @@ class MockChatProtocol : ChatProtocol {
             return NetResult.Err("502", "Сервер недоступен (mock)", "contactId=$contactId")
         }
         emit(ProtocolEvent.DeliveryAck(contactId, clientMsgId))
-        scope.launch {
-            delay(400 + Random.nextLong(0, 800))
-            if (!online) return@launch
-            val reply = mockReply(text)
-            val id = ++seq
-            emit(
-                ProtocolEvent.IncomingMessage(
-                    contactId = contactId,
-                    serverMsgId = "s-$id",
-                    text = reply,
-                    timeMs = id,
-                ),
-            )
+
+        val canReply = replyMutex.withLock {
+            if (config.autoReplyEnabled && activeReplyJobs < config.maxConcurrentTasks) {
+                activeReplyJobs++
+                true
+            } else {
+                false
+            }
+        }
+        if (canReply) {
+            scope.launch {
+                try {
+                    delay(300 + Random.nextLong(0, 500))
+                    if (!online || !isActive) return@launch
+                    val reply = mockReply(text)
+                    val id = ++seq
+                    emit(
+                        ProtocolEvent.IncomingMessage(
+                            contactId = contactId,
+                            serverMsgId = "s-$id",
+                            text = reply,
+                            timeMs = id,
+                        ),
+                    )
+                } finally {
+                    replyMutex.withLock { activeReplyJobs = maxOf(0, activeReplyJobs - 1) }
+                }
+            }
         }
         return NetResult.Ok(Unit)
     }
 
-    private fun startPresenceLoop() {
+    private fun startPresenceLoop(contactIds: List<String>) {
         presenceJob?.cancel()
+        if (contactIds.isEmpty()) return
         presenceJob = scope.launch {
             while (isActive && online) {
-                delay(8000 + Random.nextLong(0, 7000))
-                if (!online) break
-                val all = FakeRoster.groups.flatMap { it.contacts }
-                if (all.isEmpty()) continue
-                val c = all.random()
+                val delayMs = config.presenceIntervalMs.random()
+                delay(delayMs)
+                if (!online || !isActive) break
+                val id = contactIds.random()
                 val statuses = listOf(
                     IcStatus.Available to "Online",
                     IcStatus.Away to "Away",
@@ -140,7 +191,7 @@ class MockChatProtocol : ChatProtocol {
                     IcStatus.Offline to "Offline",
                 )
                 val (st, txt) = statuses.random()
-                emit(ProtocolEvent.Presence(c.id, st, txt))
+                emit(ProtocolEvent.Presence(id, st, txt))
             }
         }
     }

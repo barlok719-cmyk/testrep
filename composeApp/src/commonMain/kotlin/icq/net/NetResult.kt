@@ -9,9 +9,17 @@ sealed class NetResult<out T> {
     ) : NetResult<Nothing>()
 }
 
+/**
+ * Connection lifecycle states.
+ * Stage 2 introduces Authenticating / Authenticated / Reconnecting.
+ * NetworkSession still maps some of these; full lifecycle control is Stage 3.
+ */
 enum class ConnectionState {
     Disconnected,
     Connecting,
+    Authenticating,
+    Authenticated,
     Connected,
+    Reconnecting,
     Error,
 }
