@@ -156,7 +156,7 @@ fun ContactsScreen(
             }
             TextButton(onClick = onOpenLog) { Text(s.contactsLog, color = skin.accent) }
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = { NetworkSession.disconnect(); onSignOut() }) {
+            TextButton(onClick = { NetworkSession.signOut(); onSignOut() }) {
                 Text(s.contactsOut, color = skin.danger)
             }
         }

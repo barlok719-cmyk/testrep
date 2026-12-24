@@ -130,7 +130,7 @@ fun IcApp() {
                                 },
                                 onOpenPack = { screen = Screen.PackPreview },
                                 onOpenProfile = { screen = Screen.Profile },
-                                onSignOut = { screen = Screen.SignIn },
+                                onSignOut = { NetworkSession.signOut(); screen = Screen.SignIn },
                                 onOpenLog = { screen = Screen.Log },
                                 onOpenSettings = { screen = Screen.SettingsHub },
                             )
@@ -176,7 +176,7 @@ fun IcApp() {
                             )
                             Screen.SettingsAccount -> SettingsAccountScreen(
                                 onBack = { screen = Screen.SettingsHub },
-                                onSignOut = { screen = Screen.SignIn },
+                                onSignOut = { NetworkSession.signOut(); screen = Screen.SignIn },
                             )
                         }
                     }

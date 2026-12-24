@@ -7,7 +7,10 @@ object MessageJsonCodec {
         val body = threads.entries.joinToString(",") { (cid, msgs) ->
             val arr = msgs.joinToString(",") { m ->
                 val text = escape(m.text)
-                """{"id":${m.id},"in":${m.incoming},"text":"$text"}"""
+                val cid = escape(m.clientMsgId)
+                val sid = escape(m.serverMsgId)
+                val st = m.status.name
+                """{"id":${m.id},"in":${m.incoming},"text":"$text","cmid":"$cid","smid":"$sid","st":"$st"}"""
             }
             """"${escape(cid)}":[$arr]"""
         }
@@ -52,7 +55,20 @@ object MessageJsonCodec {
             val id = longField(obj, "id") ?: 0L
             val incoming = boolField(obj, "in") ?: false
             val text = stringField(obj, "text") ?: ""
-            list += ChatMessage(id = id, incoming = incoming, text = text, contactId = contactId)
+            val cmid = stringField(obj, "cmid") ?: ""
+            val smid = stringField(obj, "smid") ?: ""
+            val stName = stringField(obj, "st")
+            val status = stName?.let { runCatching { MessageStatus.valueOf(it) }.getOrNull() }
+                ?: if (incoming) MessageStatus.Delivered else MessageStatus.Sent
+            list += ChatMessage(
+                id = id,
+                incoming = incoming,
+                text = text,
+                contactId = contactId,
+                clientMsgId = cmid,
+                serverMsgId = smid,
+                status = status,
+            )
             i = oEnd + 1
         }
         return list

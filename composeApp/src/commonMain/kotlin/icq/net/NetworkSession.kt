@@ -111,6 +111,12 @@ object NetworkSession {
                     code = "ACK",
                     detail = event.clientMsgId,
                 )
+                // Update existing message status — do not create a duplicate
+                ChatLocator.messages.updateStatus(
+                    contactId = event.contactId,
+                    clientMsgId = event.clientMsgId,
+                    status = icq.chat.MessageStatus.Delivered,
+                )
             }
             is ProtocolEvent.ServerError -> {
                 lastError = "${event.code} ${event.message}"
@@ -198,7 +204,7 @@ object NetworkSession {
         log.info(where = "NetworkSession.disconnect", message = "Отключено", code = "NET_OFF")
     }
 
-    fun sendMessage(contactId: String, text: String) {
+    fun sendMessage(contactId: String, text: String, clientMsgId: String? = null) {
         if (state != ConnectionState.Connected && state != ConnectionState.Authenticated) {
             log.warn(
                 where = "NetworkSession.send",
@@ -206,15 +212,40 @@ object NetworkSession {
                 code = "NET_OFFLINE",
                 detail = "contactId=$contactId state=$state",
             )
+            // Mark local message failed if we know the client id
+            if (!clientMsgId.isNullOrEmpty()) {
+                ChatLocator.messages.updateStatus(
+                    contactId = contactId,
+                    clientMsgId = clientMsgId,
+                    status = icq.chat.MessageStatus.Failed,
+                )
+            }
             return
         }
-        val clientMsgId = "c-${++msgSeq}-${Random.nextInt(1000, 9999)}"
-        val p = protocol ?: return
+        val id = clientMsgId ?: "c-${++msgSeq}-${Random.nextInt(1000, 9999)}"
+        val proto = protocol ?: return
+        // Ensure Sending status
+        ChatLocator.messages.updateStatus(
+            contactId = contactId,
+            clientMsgId = id,
+            status = icq.chat.MessageStatus.Sending,
+        )
         scope.launch {
-            when (val r = p.sendText(contactId, text, clientMsgId)) {
-                is NetResult.Ok -> Unit
+            when (val r = proto.sendText(contactId, text, id)) {
+                is NetResult.Ok -> {
+                    ChatLocator.messages.updateStatus(
+                        contactId = contactId,
+                        clientMsgId = id,
+                        status = icq.chat.MessageStatus.Sent,
+                    )
+                }
                 is NetResult.Err -> {
                     lastError = "${r.code} ${r.message}"
+                    ChatLocator.messages.updateStatus(
+                        contactId = contactId,
+                        clientMsgId = id,
+                        status = icq.chat.MessageStatus.Failed,
+                    )
                 }
             }
         }
@@ -232,6 +263,26 @@ object NetworkSession {
             code = "NET_MODE",
             detail = newMode.name,
         )
+    }
+
+
+    /**
+     * Full account exit (Stage 3):
+     * stop network tasks → cancel coroutines → close protocol → close crypto → clear temp → reset state.
+     * Call this before navigating to SignIn from any UI path.
+     */
+    fun signOut() {
+        log.info(where = "NetworkSession.signOut", message = "Выход из аккаунта", code = "NET_SIGNOUT")
+        disconnect()
+        try {
+            icq.crypto.CryptoSession.close()
+        } catch (_: Throwable) {
+        }
+        // Drop in-memory roster back to demo default so next login starts clean
+        groups = FakeRoster.groups
+        signedUin = ""
+        msgSeq = 0L
+        lastError = null
     }
 
     fun contactById(id: String): Contact? =

@@ -72,7 +72,7 @@ fun SettingsAccountScreen(
 
         TextButton(
             onClick = {
-                NetworkSession.disconnect()
+                NetworkSession.signOut()
                 onSignOut()
             },
             modifier = Modifier.padding(12.dp),

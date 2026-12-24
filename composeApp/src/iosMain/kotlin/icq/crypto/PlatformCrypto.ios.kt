@@ -1,6 +1,10 @@
 package icq.crypto
 
-/** Temporary iOS stand-in until CryptoKit binding. Android uses real AES-GCM. */
+/**
+ * TEMPORARY iOS stand-in. XOR is NOT encryption.
+ * Do not use for real messaging. Replace with CryptoKit AES-GCM.
+ * Marked provisional under architecture cleanup 0.2.0.
+ */
 actual object PlatformCrypto {
     actual fun deriveKey(password: String, salt: ByteArray): ByteArray {
         val mixed = password.encodeToByteArray() + salt

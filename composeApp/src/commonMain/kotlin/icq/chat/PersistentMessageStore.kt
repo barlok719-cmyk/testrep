@@ -8,9 +8,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
- * File-backed MessageStore. Memory for UI; disk async.
+ * File-backed MessageStore. Memory for UI; disk async with serialized writes.
  */
 class PersistentMessageStore(
     private val persistence: MessagePersistence,
@@ -18,6 +20,7 @@ class PersistentMessageStore(
 ) : MessageStore {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val writeMutex = Mutex()
     private val log get() = LogLocator.logger
     private var loaded = false
 
@@ -49,6 +52,19 @@ class PersistentMessageStore(
         ensureLoaded()
         memory.ensureSeed(contactId, seed)
         scheduleSave()
+    }
+
+    override fun updateStatus(
+        contactId: String,
+        localId: Long?,
+        clientMsgId: String?,
+        status: MessageStatus,
+        serverMsgId: String?,
+    ): Boolean {
+        ensureLoaded()
+        val ok = memory.updateStatus(contactId, localId, clientMsgId, status, serverMsgId)
+        if (ok) scheduleSave()
+        return ok
     }
 
     private fun ensureLoaded() {
@@ -91,21 +107,23 @@ class PersistentMessageStore(
         scope.launch { flush() }
     }
 
-    private fun flush() {
-        try {
-            persistence.save(memory.exportAll())
-            log.info(
-                where = "PersistentMessageStore",
-                message = "История сохранена",
-                code = "CHAT_SAVE",
-            )
-        } catch (e: Exception) {
-            log.error(
-                where = "PersistentMessageStore",
-                message = "Ошибка сохранения",
-                code = "CHAT_SAVE_ERR",
-                detail = e.message ?: e.toString(),
-            )
+    private suspend fun flush() {
+        writeMutex.withLock {
+            try {
+                persistence.save(memory.exportAll())
+                log.info(
+                    where = "PersistentMessageStore",
+                    message = "История сохранена",
+                    code = "CHAT_SAVE",
+                )
+            } catch (e: Exception) {
+                log.error(
+                    where = "PersistentMessageStore",
+                    message = "Ошибка сохранения",
+                    code = "CHAT_SAVE_ERR",
+                    detail = e.message ?: e.toString(),
+                )
+            }
         }
     }
 }

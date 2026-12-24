@@ -80,7 +80,7 @@ fun ChatScreen(
         if (sent != null) {
             input = ""
             showPicker = false
-            NetworkSession.sendMessage(contact.id, text)
+            NetworkSession.sendMessage(contact.id, text, sent.clientMsgId)
         }
     }
 

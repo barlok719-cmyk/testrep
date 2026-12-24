@@ -6,6 +6,7 @@ import icq.log.LogLocator
 import icq.log.debug
 import icq.log.info
 import icq.log.warn
+import kotlin.random.Random
 
 class InMemoryMessageStore : MessageStore {
 
@@ -42,18 +43,21 @@ class InMemoryMessageStore : MessageStore {
             )
             return null
         }
+        val clientMsgId = "c-$nextId-${Random.nextInt(1000, 9999)}"
         val msg = ChatMessage(
             id = nextId++,
             incoming = false,
             text = body,
             contactId = contactId,
+            clientMsgId = clientMsgId,
+            status = MessageStatus.Sending,
         )
         thread(contactId).add(msg)
         log.info(
             where = "MessageStore.sendOutgoing",
             message = "Сообщение сохранено",
             code = "CHAT_SENT",
-            detail = "contactId=$contactId id=${msg.id} len=${body.length}",
+            detail = "contactId=$contactId id=${msg.id} clientMsgId=$clientMsgId len=${body.length}",
         )
         return msg
     }
@@ -74,6 +78,7 @@ class InMemoryMessageStore : MessageStore {
             incoming = true,
             text = body,
             contactId = contactId,
+            status = MessageStatus.Delivered,
         )
         thread(contactId).add(msg)
         log.info(
@@ -106,6 +111,33 @@ class InMemoryMessageStore : MessageStore {
             code = "CHAT_SEED",
             detail = "contactId=$contactId count=${seed.size}",
         )
+    }
+
+    override fun updateStatus(
+        contactId: String,
+        localId: Long?,
+        clientMsgId: String?,
+        status: MessageStatus,
+        serverMsgId: String?,
+    ): Boolean {
+        val list = thread(contactId)
+        val idx = list.indexOfFirst { m ->
+            (localId != null && m.id == localId) ||
+                (!clientMsgId.isNullOrEmpty() && m.clientMsgId == clientMsgId)
+        }
+        if (idx < 0) return false
+        val old = list[idx]
+        list[idx] = old.copy(
+            status = status,
+            serverMsgId = serverMsgId ?: old.serverMsgId,
+        )
+        log.debug(
+            where = "MessageStore.updateStatus",
+            message = "status → $status",
+            code = "CHAT_STATUS",
+            detail = "id=${old.id} clientMsgId=${old.clientMsgId}",
+        )
+        return true
     }
 
     private fun thread(contactId: String): SnapshotStateList<ChatMessage> =
