@@ -232,3 +232,9 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
 - Ошибки: `ContactsScreen.kt:75` — when по ConnectionState не exhaustive после добавления Authenticating/Authenticated/Reconnecting (E011)
 - Идеи: любое расширение enum → искать все when без else
 - Следующий шаг: фикс when → push → повторный workflow_dispatch
+
+### 2026-12-24 — CI APK success
+- Что сделали: после фикса E011 (exhaustive when) run 51536682889 = **success**
+- Ошибки: первая сборка 51535980224 = failure (E011); вторая = OK
+- Артефакт: смотреть Artifacts у run https://github.com/barlok719-cmyk/testrep/actions/runs/51536682889
+- Следующий шаг: скачать APK, smoke (вход → чат → выход); дальше backlog из журнала
