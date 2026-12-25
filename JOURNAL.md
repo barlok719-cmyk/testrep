@@ -283,3 +283,10 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
   - presence обновляет repo; applyRoster синхронизирует repo
   - RosterRepositoryTest
 - Следующий шаг: unit-тесты в CI workflow
+
+### 2026-12-25 — Unit tests in CI
+- Что сделали:
+  - workflow `Build Android APK` теперь гоняет `:composeApp:testDebugUnitTest` до APK
+  - артефакт `unit-test-results` (reports)
+  - trigger на `architecture/**` (не только main) + workflow_dispatch
+- Следующий шаг: смотреть зелёный CI; дальше по желанию аккаунты (п.17)
