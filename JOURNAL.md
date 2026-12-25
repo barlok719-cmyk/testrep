@@ -254,3 +254,13 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
   - unit-тесты WireCodec (Unicode, emoji, `|`, long, empty, garbage)
 - Ошибки: ожидание CI
 - Следующий шаг по порядку: п.12–15 крипта (iOS XOR → пометка/план; убрать глобальный ключ по возможности)
+
+### 2026-12-25 — Stage 5 CI green + Stage 6 crypto start
+- Stage 5: run success https://github.com/barlok719-cmyk/testrep/actions/runs/51776053094
+- Stage 6 progress:
+  - CryptoSession = class per connection (not global object)
+  - random salt; UIN not used as key material
+  - blank password rejected (no "anon")
+  - key zeroed on close
+  - iOS XOR still present — NOT secure (E003 open)
+- Next: keep order — message queue / status UI later; iOS CryptoKit when ready

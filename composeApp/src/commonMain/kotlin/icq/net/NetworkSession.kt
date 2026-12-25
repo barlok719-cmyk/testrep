@@ -274,10 +274,8 @@ object NetworkSession {
     fun signOut() {
         log.info(where = "NetworkSession.signOut", message = "Выход из аккаунта", code = "NET_SIGNOUT")
         disconnect()
-        try {
-            icq.crypto.CryptoSession.close()
-        } catch (_: Throwable) {
-        }
+        // Crypto is per-protocol; closed in protocol.logout() via disconnect() above.
+        // No process-wide CryptoSession singleton anymore.
         // Drop in-memory roster back to demo default so next login starts clean
         groups = FakeRoster.groups
         signedUin = ""

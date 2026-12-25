@@ -33,6 +33,7 @@ class EncryptedLoopbackProtocol : ChatProtocol {
     private var presenceJob: Job? = null
     private var online = false
     private var seq = 0L
+    private var crypto: CryptoSession? = null
 
     override fun setListener(listener: ((ProtocolEvent) -> Unit)?) {
         this.listener = listener
@@ -42,8 +43,10 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         listener?.invoke(e)
     }
 
-    private fun sealJson(message: WireMessage): ByteArray =
-        CryptoSession.seal(WireCodec.encode(message))
+    private fun sealJson(message: WireMessage): ByteArray {
+        val c = crypto ?: error("CryptoSession closed")
+        return c.seal(WireCodec.encode(message))
+    }
 
     override suspend fun login(uin: String, password: String): NetResult<Unit> {
         if (password == "fail") {
@@ -51,7 +54,14 @@ class EncryptedLoopbackProtocol : ChatProtocol {
             return NetResult.Err("401", "Неверный пароль")
         }
 
-        CryptoSession.open(uin, password)
+        // Password required; UIN is identity only — not key material
+        val sessionCrypto = try {
+            CryptoSession.open(password)
+        } catch (e: IllegalArgumentException) {
+            emit(ProtocolEvent.AuthFail("400", e.message ?: "empty password"))
+            return NetResult.Err("400", e.message ?: "empty password")
+        }
+        crypto = sessionCrypto
         val p = BytePipe()
         pipe = p
 
@@ -84,7 +94,8 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         presenceJob = null
         pipe = null
         listener = null
-        CryptoSession.close()
+        crypto?.close()
+        crypto = null
         log.info("EncPipe", "logout — jobs cancelled", code = "CRYPTO_OUT")
     }
 
@@ -93,7 +104,7 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         text: String,
         clientMsgId: String,
     ): NetResult<Unit> {
-        if (!online || !CryptoSession.isReady) {
+        if (!online || crypto?.isReady != true) {
             return NetResult.Err("NET_OFFLINE", "Нет защищённой сессии")
         }
         val ep = pipe?.client ?: return NetResult.Err("NET_OFFLINE", "Нет pipe")
@@ -120,7 +131,7 @@ class EncryptedLoopbackProtocol : ChatProtocol {
             while (true) {
                 val frame = ep.receiveFrame()
                 val line = try {
-                    CryptoSession.open(frame)
+                    crypto!!.unseal(frame)
                 } catch (e: Exception) {
                     log.error("EncPipe", "decrypt fail", code = "CRYPTO_DECRYPT", detail = e.message)
                     continue
@@ -179,7 +190,7 @@ class EncryptedLoopbackProtocol : ChatProtocol {
             while (true) {
                 val frame = ep.receiveFrame()
                 val line = try {
-                    CryptoSession.open(frame)
+                    crypto!!.unseal(frame)
                 } catch (_: Exception) {
                     ep.sendFrame(sealJson(WireError(code = "400", message = "bad ciphertext")))
                     continue
