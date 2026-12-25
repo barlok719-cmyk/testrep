@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.i18n.AppLocale
 import icq.i18n.appStrings
+import icq.account.AccountResult
+import icq.account.AccountSession
 import icq.net.NetworkSession
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
@@ -58,7 +60,7 @@ fun SignInScreen(
     }
 
     var uin by remember { mutableStateOf("123456") }
-    var password by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("demo") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -144,9 +146,22 @@ fun SignInScreen(
                     error = null
                     scope.launch {
                         try {
+                            // 1) Account contract (ТЗ §17) — independent of Mock/Loopback network
+                            when (val acc = AccountSession.login(uin, password)) {
+                                is AccountResult.Err -> {
+                                    busy = false
+                                    error = acc.message
+                                    return@launch
+                                }
+                                is AccountResult.Ok -> Unit
+                            }
+                            // 2) Network session (Mock / Loopback / Real)
                             val ok = NetworkSession.connect(uin, password)
                             busy = false
-                            if (ok) onContinue() else error = NetworkSession.lastError ?: s.signInError
+                            if (ok) onContinue() else {
+                                error = NetworkSession.lastError ?: s.signInError
+                                AccountSession.logout()
+                            }
                         } catch (t: Throwable) {
                             busy = false
                             error = t.message ?: s.signInError

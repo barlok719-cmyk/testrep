@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.i18n.appStrings
+import icq.account.AccountSession
 import icq.net.NetworkSession
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
@@ -62,19 +63,32 @@ fun SettingsAccountScreen(
             Text(if (ru) "Имя" else "Name", color = skin.muted, fontSize = 12.sp)
             Text(me.displayName.ifBlank { "—" }, color = skin.onBackground, fontSize = 16.sp)
             Text(
-                if (ru) "Почта / UIN — после сервера" else "Email / UIN — after server",
+                if (ru) "Публичный UIN" else "Public UIN",
                 color = skin.muted,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            Text(NetworkSession.statusText, color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(
+                AccountSession.publicUin ?: "—",
+                color = skin.onBackground,
+                fontSize = 16.sp,
+            )
+            Text(
+                if (ru) "Внутренний ID" else "Internal ID",
+                color = skin.muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                AccountSession.internalId ?: "—",
+                color = skin.onBackground,
+                fontSize = 14.sp,
+            )
+            Text(NetworkSession.statusText, color = skin.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         }
 
         TextButton(
-            onClick = {
-                NetworkSession.signOut()
-                onSignOut()
-            },
+            onClick = onSignOut,
             modifier = Modifier.padding(12.dp),
         ) {
             Text(if (ru) "Выйти" else "Sign out", color = skin.danger)

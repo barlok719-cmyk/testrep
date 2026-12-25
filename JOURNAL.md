@@ -295,3 +295,15 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
 - Ошибка: PersistentMessageStoreTest NPE — async save не успевал до assert (E012)
 - Фикс: `flushBlocking()` + вызов в тесте
 - 38/39 были OK; после фикса ожидаем 39/39
+
+### 2026-12-25 — §17 Accounts + final cleanup package
+- Что сделали:
+  - Account / AuthToken / UserSession / AccountService / MockAccountService / TokenStore
+  - AccountSession отдельно от NetworkSession
+  - SignIn: login account → connect network; fail network → logout account
+  - SignOut: оба слоя; Settings показывает publicUin + internalId
+  - messages(limit) для пагинации истории
+  - docs STAGE17 + обновлён CLEANUP report
+  - MockAccountServiceTest
+- Demo: 123456 / demo
+- Долг: iOS CryptoKit, Real TCP, secure TokenStore

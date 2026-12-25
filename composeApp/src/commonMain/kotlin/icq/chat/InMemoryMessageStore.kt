@@ -14,8 +14,11 @@ class InMemoryMessageStore : MessageStore {
     private var nextId: Long = 100L
     private val log get() = LogLocator.logger
 
-    override fun messages(contactId: String): List<ChatMessage> =
-        thread(contactId)
+    override fun messages(contactId: String, limit: Int): List<ChatMessage> {
+        val all = thread(contactId).toList()
+        if (limit <= 0 || all.size <= limit) return all
+        return all.takeLast(limit)
+    }
 
     fun observable(contactId: String): SnapshotStateList<ChatMessage> =
         thread(contactId)

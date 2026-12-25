@@ -25,7 +25,10 @@ import icq.i18n.LocalStrings
 import icq.i18n.Strings
 import icq.log.LogLocator
 import icq.log.info
+import icq.account.AccountSession
 import icq.net.NetworkSession
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import icq.platform.AppBackHandler
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
@@ -50,6 +53,7 @@ fun IcApp() {
     var screen by remember { mutableStateOf(Screen.Splash) }
     var chatContact by remember { mutableStateOf<Contact?>(null) }
     val ads = remember { AdsLocator.manager }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         LogLocator.logger.info(
@@ -131,7 +135,7 @@ fun IcApp() {
                                 },
                                 onOpenPack = { screen = Screen.PackPreview },
                                 onOpenProfile = { screen = Screen.Profile },
-                                onSignOut = { NetworkSession.signOut(); screen = Screen.SignIn },
+                                onSignOut = { scope.launch { AccountSession.logout(); NetworkSession.signOut(); screen = Screen.SignIn } },
                                 onOpenLog = { screen = Screen.Log },
                                 onOpenSettings = { screen = Screen.SettingsHub },
                             )
@@ -177,7 +181,7 @@ fun IcApp() {
                             )
                             Screen.SettingsAccount -> SettingsAccountScreen(
                                 onBack = { screen = Screen.SettingsHub },
-                                onSignOut = { NetworkSession.signOut(); screen = Screen.SignIn },
+                                onSignOut = { scope.launch { AccountSession.logout(); NetworkSession.signOut(); screen = Screen.SignIn } },
                             )
                         }
                     }

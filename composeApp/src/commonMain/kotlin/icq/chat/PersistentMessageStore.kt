@@ -29,9 +29,9 @@ class PersistentMessageStore(
         return memory.observable(contactId)
     }
 
-    override fun messages(contactId: String): List<ChatMessage> {
+    override fun messages(contactId: String, limit: Int): List<ChatMessage> {
         ensureLoaded()
-        return memory.messages(contactId)
+        return memory.messages(contactId, limit)
     }
 
     override fun sendOutgoing(contactId: String, text: String): ChatMessage? {
