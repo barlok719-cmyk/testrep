@@ -20,7 +20,7 @@ import icq.ads.AdBanner
 import icq.ads.AdPlacement
 import icq.ads.AdsLocator
 import icq.contacts.Contact
-import icq.contacts.FakeRoster
+import icq.contacts.RosterLocator
 import icq.i18n.LocalStrings
 import icq.i18n.Strings
 import icq.log.LogLocator
@@ -89,7 +89,8 @@ fun IcApp() {
     val strings = Strings.forLocale(live.locale)
 
     LaunchedEffect(live.locale) {
-        NetworkSession.applyRoster(FakeRoster.groups(live.locale))
+        RosterLocator.repository.loadDemo(live.locale)
+        NetworkSession.applyRoster(RosterLocator.repository.groups())
     }
 
     val scheme = darkColorScheme(

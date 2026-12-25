@@ -19,6 +19,10 @@ data class ContactGroup(
     val expanded: Boolean = true,
 )
 
+/**
+ * Demo seed data only. Prefer [RosterRepository] / [RosterLocator] at runtime.
+ * Protocols and UI should not depend on this object long-term.
+ */
 object FakeRoster {
     fun groups(locale: AppLocale): List<ContactGroup> {
         val general = if (locale == AppLocale.Ru) "Общие" else "General"

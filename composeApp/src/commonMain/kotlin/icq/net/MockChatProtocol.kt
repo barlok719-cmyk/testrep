@@ -1,6 +1,6 @@
 package icq.net
 
-import icq.contacts.FakeRoster
+import icq.contacts.RosterLocator
 import icq.log.LogLocator
 import icq.log.debug
 import icq.log.error
@@ -97,7 +97,7 @@ class MockChatProtocol(
         val id = uin.ifBlank { "guest" }
         emit(ProtocolEvent.AuthOk(id))
 
-        val limitedGroups = FakeRoster.groups
+        val limitedGroups = RosterLocator.repository.groups()
             .take(config.maxGroups)
             .map { g ->
                 val perGroup = maxOf(1, config.maxContacts / maxOf(1, config.maxGroups))

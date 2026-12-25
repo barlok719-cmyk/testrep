@@ -274,3 +274,12 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
   - тесты OutgoingQueueTest
 - Ошибки: ожидание CI
 - Следующий шаг: RosterRepository
+
+### 2026-12-25 — RosterRepository
+- Что сделали:
+  - `RosterRepository` + `InMemoryRosterRepository` + `RosterLocator`
+  - `FakeRoster` только как seed demo
+  - NetworkSession / Mock / Loopback / IcApp через репозиторий
+  - presence обновляет repo; applyRoster синхронизирует repo
+  - RosterRepositoryTest
+- Следующий шаг: unit-тесты в CI workflow

@@ -1,6 +1,6 @@
 package icq.net
 
-import icq.contacts.FakeRoster
+import icq.contacts.RosterLocator
 import icq.crypto.CryptoSession
 import icq.log.LogLocator
 import icq.log.debug
@@ -149,8 +149,8 @@ class EncryptedLoopbackProtocol : ChatProtocol {
                 emit(ProtocolEvent.AuthOk(msg.uin))
                 emit(
                     ProtocolEvent.RosterSnapshot(
-                        FakeRoster.groups.size,
-                        FakeRoster.groups.sumOf { it.contacts.size },
+                        RosterLocator.repository.groups().size,
+                        RosterLocator.repository.allContacts().size,
                     ),
                 )
                 startPresence()
@@ -239,7 +239,7 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         presenceJob = scope.launch {
             while (isActive && online) {
                 delay(10000 + Random.nextLong(0, 8000))
-                val all = FakeRoster.groups.flatMap { it.contacts }
+                val all = RosterLocator.repository.allContacts()
                 if (all.isEmpty()) continue
                 val c = all.random()
                 val st = listOf(

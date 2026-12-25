@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import icq.chat.ChatLocator
 import icq.contacts.Contact
 import icq.contacts.ContactGroup
-import icq.contacts.FakeRoster
+import icq.contacts.RosterLocator
 import icq.log.LogLocator
 import icq.log.info
 import icq.log.warn
@@ -40,7 +40,7 @@ object NetworkSession {
     var statusText by mutableStateOf("Не в сети")
         private set
 
-    var groups by mutableStateOf(FakeRoster.groups)
+    var groups by mutableStateOf(RosterLocator.repository.groups())
         private set
 
     var lastError by mutableStateOf<String?>(null)
@@ -52,6 +52,7 @@ object NetworkSession {
     fun currentMode(): NetworkMode = mode
 
     fun applyRoster(roster: List<ContactGroup>) {
+        RosterLocator.repository.setGroups(roster)
         groups = roster
     }
 
@@ -91,15 +92,8 @@ object NetworkSession {
                 )
             }
             is ProtocolEvent.Presence -> {
-                groups = groups.map { g ->
-                    g.copy(
-                        contacts = g.contacts.map { c ->
-                            if (c.id == event.contactId) {
-                                c.copy(status = event.status, statusText = event.statusText)
-                            } else c
-                        },
-                    )
-                }
+                RosterLocator.repository.updatePresence(event.contactId, event.status, event.statusText)
+                groups = RosterLocator.repository.groups()
             }
             is ProtocolEvent.IncomingMessage -> {
                 ChatLocator.messages.appendIncoming(event.contactId, event.text)
@@ -278,7 +272,8 @@ object NetworkSession {
         // Crypto is per-protocol; closed in protocol.logout() via disconnect() above.
         // No process-wide CryptoSession singleton anymore.
         // Drop in-memory roster back to demo default so next login starts clean
-        groups = FakeRoster.groups
+        // Keep last roster snapshot offline; demo reload happens on next SignIn path
+        groups = RosterLocator.repository.groups()
         signedUin = ""
         msgSeq = 0L
         lastError = null
@@ -318,5 +313,6 @@ object NetworkSession {
     }
 
     fun contactById(id: String): Contact? =
-        groups.asSequence().flatMap { it.contacts.asSequence() }.find { it.id == id }
+        RosterLocator.repository.contactById(id)
+            ?: groups.asSequence().flatMap { it.contacts.asSequence() }.find { it.id == id }
 }
