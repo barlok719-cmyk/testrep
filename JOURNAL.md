@@ -244,3 +244,13 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
 - Результат: **всё работает** (вход / чат / базовый сценарий)
 - Ошибки: нет по отчёту пользователя
 - Следующий шаг (когда будет время): backlog из раздела «ЧТО ЕЩЁ НАДО» — WireText, iOS crypto, очередь сообщений, RosterRepository, тесты; merge в main только после явного решения
+
+### 2026-12-25 — Stage 5 wire JSON (порядок backlog)
+- Что сделали:
+  - kotlinx.serialization в composeApp
+  - `WireMessage` sealed + `WireCodec` (JSON v1)
+  - `EncryptedLoopbackProtocol` больше не использует `WireText`/`|`
+  - `WireText` deprecated
+  - unit-тесты WireCodec (Unicode, emoji, `|`, long, empty, garbage)
+- Ошибки: ожидание CI
+- Следующий шаг по порядку: п.12–15 крипта (iOS XOR → пометка/план; убрать глобальный ключ по возможности)

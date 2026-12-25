@@ -18,8 +18,10 @@ import kotlin.random.Random
 
 /**
  * Full stack without external host:
- * client ↔ length frames ↔ AES-GCM ↔ in-process server.
- * Replace BytePipe with TCP later; crypto/frames stay.
+ * client ↔ length frames ↔ AES-GCM ↔ JSON wire (v1) ↔ in-process server.
+ *
+ * Wire payload is [WireCodec] JSON — safe for Unicode, emoji, `|` in text.
+ * Replace BytePipe with TCP later; crypto/frames/JSON stay.
  */
 class EncryptedLoopbackProtocol : ChatProtocol {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -40,6 +42,9 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         listener?.invoke(e)
     }
 
+    private fun sealJson(message: WireMessage): ByteArray =
+        CryptoSession.seal(WireCodec.encode(message))
+
     override suspend fun login(uin: String, password: String): NetResult<Unit> {
         if (password == "fail") {
             emit(ProtocolEvent.AuthFail("401", "Неверный пароль"))
@@ -53,13 +58,13 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         serverJob = scope.launch { runServer(p.server) }
         readerJob = scope.launch { runClientReader(p.client) }
 
-        val sealed = CryptoSession.seal(WireText.auth(uin.ifBlank { "guest" }, password))
-        p.client.sendFrame(sealed)
+        val id = uin.ifBlank { "guest" }
+        p.client.sendFrame(sealJson(WireAuth(uin = id, password = password)))
         log.info(
             where = "EncPipe.login",
-            message = "AUTH отправлен (AES-GCM + frames)",
+            message = "AUTH JSON v$WIRE_FORMAT_VERSION (AES-GCM + frames)",
             code = "CRYPTO_AUTH",
-            detail = "uin=${uin.ifBlank { "guest" }}",
+            detail = "uin=$id",
         )
 
         delay(500)
@@ -93,9 +98,16 @@ class EncryptedLoopbackProtocol : ChatProtocol {
         }
         val ep = pipe?.client ?: return NetResult.Err("NET_OFFLINE", "Нет pipe")
         return try {
-            val sealed = CryptoSession.seal(WireText.msg(contactId, clientMsgId, text))
-            ep.sendFrame(sealed)
-            log.debug("EncPipe", "MSG sealed", code = "CRYPTO_SEND", detail = clientMsgId)
+            ep.sendFrame(
+                sealJson(
+                    WireMsgOut(
+                        contactId = contactId,
+                        clientMsgId = clientMsgId,
+                        text = text,
+                    ),
+                ),
+            )
+            log.debug("EncPipe", "MSG sealed JSON", code = "CRYPTO_SEND", detail = clientMsgId)
             NetResult.Ok(Unit)
         } catch (e: Exception) {
             log.error("EncPipe", "encrypt/send fail", code = "CRYPTO_ERR", detail = e.message)
@@ -113,19 +125,17 @@ class EncryptedLoopbackProtocol : ChatProtocol {
                     log.error("EncPipe", "decrypt fail", code = "CRYPTO_DECRYPT", detail = e.message)
                     continue
                 }
-                handleServerLine(line)
+                handleServerMessage(line)
             }
         } catch (_: Exception) {
         }
     }
 
-    private fun handleServerLine(line: String) {
-        val p = WireText.parse(line)
-        when (p.getOrNull(0)) {
-            "AUTH_OK" -> {
+    private fun handleServerMessage(line: String) {
+        when (val msg = WireCodec.decode(line)) {
+            is WireAuthOk -> {
                 online = true
-                val uin = p.getOrElse(1) { "guest" }
-                emit(ProtocolEvent.AuthOk(uin))
+                emit(ProtocolEvent.AuthOk(msg.uin))
                 emit(
                     ProtocolEvent.RosterSnapshot(
                         FakeRoster.groups.size,
@@ -133,47 +143,33 @@ class EncryptedLoopbackProtocol : ChatProtocol {
                     ),
                 )
                 startPresence()
-                log.info("EncPipe", "сессия открыта", code = "CRYPTO_OK", detail = uin)
+                log.info("EncPipe", "сессия открыта (JSON wire)", code = "CRYPTO_OK", detail = msg.uin)
             }
-            "AUTH_FAIL" -> {
-                emit(ProtocolEvent.AuthFail(p.getOrElse(1) { "401" }, p.getOrElse(2) { "fail" }))
+            is WireAuthFail -> {
+                emit(ProtocolEvent.AuthFail(msg.code, msg.message))
             }
-            "ACK" -> {
-                emit(
-                    ProtocolEvent.DeliveryAck(
-                        contactId = p.getOrElse(1) { "" },
-                        clientMsgId = p.getOrElse(2) { "" },
-                    ),
-                )
+            is WireAck -> {
+                emit(ProtocolEvent.DeliveryAck(msg.contactId, msg.clientMsgId))
             }
-            "MSG_IN" -> {
+            is WireMsgIn -> {
                 emit(
                     ProtocolEvent.IncomingMessage(
-                        contactId = p.getOrElse(1) { "" },
-                        serverMsgId = p.getOrElse(2) { "s" },
-                        text = p.getOrElse(3) { "" },
+                        contactId = msg.contactId,
+                        serverMsgId = msg.serverMsgId,
+                        text = msg.text,
                         timeMs = ++seq,
                     ),
                 )
             }
-            "PRESENCE" -> {
-                val st = IcStatus.entries.find { it.name == p.getOrElse(2) { "" } }
-                    ?: IcStatus.Available
-                emit(
-                    ProtocolEvent.Presence(
-                        contactId = p.getOrElse(1) { "" },
-                        status = st,
-                        statusText = p.getOrElse(3) { "" },
-                    ),
-                )
+            is WirePresence -> {
+                val st = IcStatus.entries.find { it.name == msg.status } ?: IcStatus.Available
+                emit(ProtocolEvent.Presence(msg.contactId, st, msg.statusText.ifBlank { st.name }))
             }
-            "ERR" -> {
-                emit(
-                    ProtocolEvent.ServerError(
-                        code = p.getOrElse(1) { "500" },
-                        message = p.getOrElse(2) { "error" },
-                    ),
-                )
+            is WireError -> {
+                emit(ProtocolEvent.ServerError(msg.code, msg.message))
+            }
+            is WireAuth, is WireMsgOut, null -> {
+                log.error("EncPipe", "unexpected or bad wire", code = "WIRE_BAD", detail = line.take(80))
             }
         }
     }
@@ -185,28 +181,41 @@ class EncryptedLoopbackProtocol : ChatProtocol {
                 val line = try {
                     CryptoSession.open(frame)
                 } catch (_: Exception) {
-                    ep.sendFrame(CryptoSession.seal(WireText.err("400", "bad ciphertext")))
+                    ep.sendFrame(sealJson(WireError(code = "400", message = "bad ciphertext")))
                     continue
                 }
-                val p = WireText.parse(line)
-                when (p.getOrNull(0)) {
-                    "AUTH" -> {
-                        val uin = p.getOrElse(1) { "guest" }
-                        ep.sendFrame(CryptoSession.seal(WireText.authOk(uin)))
+                when (val msg = WireCodec.decode(line)) {
+                    is WireAuth -> {
+                        ep.sendFrame(sealJson(WireAuthOk(uin = msg.uin.ifBlank { "guest" })))
                     }
-                    "MSG" -> {
-                        val contactId = p.getOrElse(1) { "" }
-                        val clientMsgId = p.getOrElse(2) { "" }
-                        val text = p.getOrElse(3) { "" }
+                    is WireMsgOut -> {
                         if (Random.nextInt(100) < 8) {
-                            ep.sendFrame(CryptoSession.seal(WireText.err("502", "Сервер недоступен")))
+                            ep.sendFrame(sealJson(WireError(code = "502", message = "Сервер недоступен")))
                         } else {
-                            ep.sendFrame(CryptoSession.seal(WireText.ack(contactId, clientMsgId)))
+                            ep.sendFrame(
+                                sealJson(
+                                    WireAck(
+                                        contactId = msg.contactId,
+                                        clientMsgId = msg.clientMsgId,
+                                    ),
+                                ),
+                            )
                             delay(300 + Random.nextLong(0, 600))
-                            val reply = mockReply(text)
+                            val reply = mockReply(msg.text)
                             val id = "s-${++seq}"
-                            ep.sendFrame(CryptoSession.seal(WireText.msgIn(contactId, id, reply)))
+                            ep.sendFrame(
+                                sealJson(
+                                    WireMsgIn(
+                                        contactId = msg.contactId,
+                                        serverMsgId = id,
+                                        text = reply,
+                                    ),
+                                ),
+                            )
                         }
+                    }
+                    else -> {
+                        // ignore unknown / client-only shapes on server
                     }
                 }
             }

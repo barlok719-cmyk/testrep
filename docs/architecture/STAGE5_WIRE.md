@@ -1,19 +1,24 @@
-# Stage 5 — Wire / serialization
+# Stage 5 — Wire / serialization (done on cleanup branch)
 
-## Current
-- Loopback still uses `WireText` with `|` separators (legacy).
-- Storage uses improved `MessageJsonCodec` with status/cmid/smid fields (backward compatible).
-- Typed models in `WireModels.kt` ready for kotlinx.serialization.
+## Status
+Loopback uses **JSON wire v1** via [WireCodec] + [WireMessage] (kotlinx.serialization).
 
-## Why WireText remains temporarily
-Replacing Loopback framing requires coordinated change of client reader + in-process server.
-Done in a follow-up once kotlinx.serialization is added to the Gradle plugins.
+Legacy `WireText` (`|` separators) is **deprecated** and no longer used by EncryptedLoopbackProtocol.
 
-## Migration plan
-1. Add `org.jetbrains.kotlin.plugin.serialization` + dependency
-2. Annotate `WireModels` with `@Serializable`
-3. Switch EncryptedLoopbackProtocol to JSON frames inside AES-GCM
-4. Keep `WIRE_FORMAT_VERSION` for forward compatibility
-5. Remove `WireText` after both ends speak v1 JSON
+## Why
+Pipe format corrupted any message text containing `|` (and was fragile for Unicode edge cases).
 
-Unicode / emoji are already safe in MessageJsonCodec escape path for storage.
+## Format
+- Framed binary (length prefix) + AES-GCM (demo) + UTF-8 JSON body
+- Polymorphic JSON with `type` discriminator: `auth`, `auth_ok`, `msg`, `msg_in`, `ack`, …
+- `v` field = `WIRE_FORMAT_VERSION` (currently 1)
+- `ignoreUnknownKeys = true` for forward compatibility
+
+## Tests
+`composeApp/src/commonTest/kotlin/icq/net/WireCodecTest.kt`:
+- Unicode (ru)
+- Emoji
+- `|` and special chars
+- Long messages
+- Empty text
+- Garbage / legacy pipe → null
