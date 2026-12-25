@@ -290,3 +290,8 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
   - артефакт `unit-test-results` (reports)
   - trigger на `architecture/**` (не только main) + workflow_dispatch
 - Следующий шаг: смотреть зелёный CI; дальше по желанию аккаунты (п.17)
+
+### 2026-12-25 — CI tests fix
+- Ошибка: PersistentMessageStoreTest NPE — async save не успевал до assert (E012)
+- Фикс: `flushBlocking()` + вызов в тесте
+- 38/39 были OK; после фикса ожидаем 39/39

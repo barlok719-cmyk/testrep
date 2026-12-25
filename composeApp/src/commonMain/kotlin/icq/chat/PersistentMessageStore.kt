@@ -118,6 +118,11 @@ class PersistentMessageStore(
         scope.launch { flush() }
     }
 
+    /** Wait until pending writes finish (tests / shutdown). */
+    fun flushBlocking() {
+        kotlinx.coroutines.runBlocking { flush() }
+    }
+
     private suspend fun flush() {
         writeMutex.withLock {
             try {

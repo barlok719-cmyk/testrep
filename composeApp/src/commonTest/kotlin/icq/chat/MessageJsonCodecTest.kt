@@ -37,6 +37,7 @@ class PersistentMessageStoreTest {
         val disk = MemPersistence()
         val first = PersistentMessageStore(persistence = disk)
         first.sendOutgoing("c1", "hello")
+        first.flushBlocking()
         assertTrue(disk.raw["c1"]!!.any { it.text == "hello" })
 
         val second = PersistentMessageStore(persistence = disk)
