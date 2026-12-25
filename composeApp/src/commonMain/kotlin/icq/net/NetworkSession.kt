@@ -159,6 +159,7 @@ object NetworkSession {
                         state = ConnectionState.Connected
                         statusText = "В сети · ${mode.name}"
                     }
+                    flushOutgoingQueue()
                     true
                 }
                 is NetResult.Err -> {
@@ -208,16 +209,16 @@ object NetworkSession {
         if (state != ConnectionState.Connected && state != ConnectionState.Authenticated) {
             log.warn(
                 where = "NetworkSession.send",
-                message = "Нет соединения — только локальная история",
+                message = "Нет соединения — сообщение в очереди",
                 code = "NET_OFFLINE",
                 detail = "contactId=$contactId state=$state",
             )
-            // Mark local message failed if we know the client id
+            // Keep Queued so flushOutgoingQueue can retry after reconnect (no duplicate)
             if (!clientMsgId.isNullOrEmpty()) {
                 ChatLocator.messages.updateStatus(
                     contactId = contactId,
                     clientMsgId = clientMsgId,
-                    status = icq.chat.MessageStatus.Failed,
+                    status = icq.chat.MessageStatus.Queued,
                 )
             }
             return
@@ -281,6 +282,39 @@ object NetworkSession {
         signedUin = ""
         msgSeq = 0L
         lastError = null
+    }
+
+
+    /**
+     * Send all pending outgoing messages (Queued/Sending/Failed) after reconnect.
+     * Reuses clientMsgId — does not create duplicate local bubbles.
+     */
+    fun flushOutgoingQueue() {
+        val pending = ChatLocator.messages.pendingOutgoing()
+        if (pending.isEmpty()) return
+        log.info(
+            where = "NetworkSession.flushQueue",
+            message = "Слив очереди исходящих",
+            code = "NET_FLUSH",
+            detail = "count=${pending.size}",
+        )
+        for (m in pending) {
+            sendMessage(m.contactId, m.text, m.clientMsgId)
+        }
+    }
+
+    /**
+     * Retry a single Failed/Queued message by clientMsgId without creating a new one.
+     */
+    fun retryMessage(contactId: String, clientMsgId: String) {
+        if (clientMsgId.isEmpty()) return
+        val msg = ChatLocator.messages.findByClientMsgId(clientMsgId) ?: return
+        ChatLocator.messages.updateStatus(
+            contactId = contactId,
+            clientMsgId = clientMsgId,
+            status = icq.chat.MessageStatus.Queued,
+        )
+        sendMessage(contactId, msg.text, clientMsgId)
     }
 
     fun contactById(id: String): Contact? =

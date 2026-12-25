@@ -1,6 +1,7 @@
 package icq.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.chat.ChatLocator
 import icq.chat.ChatMessage
+import icq.chat.MessageStatus
 import icq.chat.MessageStore
 import icq.contacts.Contact
 import icq.i18n.appStrings
@@ -119,13 +121,35 @@ fun ChatScreen(
             items(messages, key = { it.id }) { msg ->
                 val align = if (msg.incoming) Alignment.CenterStart else Alignment.CenterEnd
                 val bg = if (msg.incoming) skin.bubbleIn else skin.bubbleOut
+                val canRetry = !msg.incoming && msg.status == MessageStatus.Failed && msg.clientMsgId.isNotEmpty()
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = align) {
-                    Box(
-                        modifier = Modifier
-                            .background(bg, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                    ) {
-                        MessageContent(text = msg.text)
+                    Column(horizontalAlignment = if (msg.incoming) Alignment.Start else Alignment.End) {
+                        Box(
+                            modifier = Modifier
+                                .background(bg, RoundedCornerShape(8.dp))
+                                .then(
+                                    if (canRetry) {
+                                        Modifier.clickable {
+                                            NetworkSession.retryMessage(msg.contactId, msg.clientMsgId)
+                                        }
+                                    } else Modifier
+                                )
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        ) {
+                            MessageContent(text = msg.text)
+                        }
+                        if (!msg.incoming) {
+                            Text(
+                                text = statusLabel(msg.status),
+                                color = when (msg.status) {
+                                    MessageStatus.Failed -> skin.danger
+                                    MessageStatus.Delivered, MessageStatus.Read -> skin.accent
+                                    else -> skin.muted
+                                },
+                                fontSize = 10.sp,
+                                modifier = Modifier.padding(top = 2.dp, start = 4.dp, end = 4.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -173,4 +197,14 @@ fun ChatScreen(
             }
         }
     }
+}
+
+
+private fun statusLabel(status: MessageStatus): String = when (status) {
+    MessageStatus.Queued -> "в очереди"
+    MessageStatus.Sending -> "отправка…"
+    MessageStatus.Sent -> "✓ отправлено"
+    MessageStatus.Delivered -> "✓✓ доставлено"
+    MessageStatus.Read -> "✓✓ прочитано"
+    MessageStatus.Failed -> "ошибка · нажмите повторить"
 }

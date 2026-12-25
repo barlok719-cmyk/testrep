@@ -50,7 +50,7 @@ class InMemoryMessageStore : MessageStore {
             text = body,
             contactId = contactId,
             clientMsgId = clientMsgId,
-            status = MessageStatus.Sending,
+            status = MessageStatus.Queued,
         )
         thread(contactId).add(msg)
         log.info(
@@ -138,6 +138,21 @@ class InMemoryMessageStore : MessageStore {
             detail = "id=${old.id} clientMsgId=${old.clientMsgId}",
         )
         return true
+    }
+
+
+    override fun pendingOutgoing(): List<ChatMessage> {
+        val pending = listOf(
+            MessageStatus.Queued,
+            MessageStatus.Sending,
+            MessageStatus.Failed,
+        )
+        return threads.values.flatten().filter { !it.incoming && it.status in pending && it.clientMsgId.isNotEmpty() }
+    }
+
+    override fun findByClientMsgId(clientMsgId: String): ChatMessage? {
+        if (clientMsgId.isEmpty()) return null
+        return threads.values.asSequence().flatten().find { it.clientMsgId == clientMsgId }
     }
 
     private fun thread(contactId: String): SnapshotStateList<ChatMessage> =

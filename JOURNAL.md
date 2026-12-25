@@ -264,3 +264,13 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
   - key zeroed on close
   - iOS XOR still present — NOT secure (E003 open)
 - Next: keep order — message queue / status UI later; iOS CryptoKit when ready
+
+### 2026-12-25 — Outgoing queue + status UI
+- Что сделали:
+  - `pendingOutgoing()` / `findByClientMsgId` в MessageStore
+  - Offline → статус Queued (не Failed); после connect — `flushOutgoingQueue()`
+  - `retryMessage` тем же clientMsgId (без дубликата пузыря)
+  - ChatScreen: подпись статуса; Failed — тап «повторить»
+  - тесты OutgoingQueueTest
+- Ошибки: ожидание CI
+- Следующий шаг: RosterRepository

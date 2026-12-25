@@ -67,6 +67,17 @@ class PersistentMessageStore(
         return ok
     }
 
+
+    override fun pendingOutgoing(): List<ChatMessage> {
+        ensureLoaded()
+        return memory.pendingOutgoing()
+    }
+
+    override fun findByClientMsgId(clientMsgId: String): ChatMessage? {
+        ensureLoaded()
+        return memory.findByClientMsgId(clientMsgId)
+    }
+
     private fun ensureLoaded() {
         if (loaded) return
         loadFromDisk()
