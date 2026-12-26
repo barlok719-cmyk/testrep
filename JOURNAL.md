@@ -307,3 +307,50 @@ Splash, меню настроек, смайлы `[s:N]` в статусе, Share
   - MockAccountServiceTest
 - Demo: 123456 / demo
 - Долг: iOS CryptoKit, Real TCP, secure TokenStore
+
+### 2026-12-26 — Дорожная карта «что потом» + ассеты в main
+
+#### Решение по долгам (не делать всё сразу)
+Cleanup 0.2.0 считаем **закрытой архитектурной базой**. Остальное — по необходимости, не ломая контракты.
+
+| Задача | Когда | Заметки |
+|--------|-------|---------|
+| Merge `architecture/cleanup-0.2.0` → `main` | Когда пользователь явно ОК | main пока не трогаем без OK |
+| Secure TokenStore (Keychain / EncryptedPrefs) | Когда нужен «остаться в аккаунте» после закрытия app | интерфейс `TokenStore` уже есть |
+| UI пагинации истории | Если чаты станут тяжёлыми | API `messages(limit)` уже есть |
+| Реальный TCP / backend | Когда есть сервер + ТЗ на протокол | `RealChatProtocol` stub + `ChatProtocol` |
+| CryptoKit на iOS | Когда реально целим iOS-сборку | Android AES-GCM ок; iOS XOR = E003 |
+| Отдельный экран регистрации | Продукт, не блокер | Mock сам заводит UIN при первом входе |
+| Настоящий E2EE | Отдельный большой проект | сейчас demo, не позиционировать как E2EE |
+
+**Обычный продукт** (звуки, смайлы, UX, темы) — надстройка, основу не переписывать.
+
+#### Ассеты в `main` (иконки / лого / статусы)
+Пользователь закинул в **main** (корень репо и связанные пути):
+
+**Бренд / лаунчер**
+- `logo.png` (~2.2 MB) — логотип
+- `icon.png` (~2.0 MB) — иконка приложения (сырьё)
+- `iconZMQ/` — папка под набор ZMQ-иконок (сейчас `.gitkeep`, можно наполнять)
+
+**Статусы / UI-кнопки (корень, `ic_status_*.png`)** — уже много, можно мапить на статусы и кнопки:
+- online / on / offline / off / away / na / dnd
+- free_for_chat, invisible, privat, lock
+- typing, wait, unknown, network
+- lunch, coffee, sleeping, gaming, music, play
+- love, angry, settings, restart
+
+**Уже в проекте (не только upload):**
+- `assets/brand/status_*.png.b64` — часть статусов в brand pipeline
+- `assets/atlas/` + каталог PNG из ICQ theme (~120 кадров, см. `analysis/PNG_CATALOG.md`)
+- tools: `generate_launcher_icon.py`, `generate_status_icons.py`, `sync_brand_assets.py`
+
+**Идея на потом (не срочно):**
+1. Свести `ic_status_*.png` + atlas 16×16 в единый `StatusIcon` / drawable map (Compose resources).
+2. `logo.png` → Splash / SignIn header (не обязательно native density pack сразу).
+3. `icon.png` → через `generate_launcher_icon.py` во все mipmap.
+4. Запас иконок (settings, restart, network, typing…) — на кнопки тулбара, индикатор набора, меню, а не только статус контакта.
+5. При merge cleanup ↔ main **не потерять** эти файлы в корне (либо перенести в `composeApp/.../composeResources` / `assets/brand`).
+
+#### Напоминание
+Журнал не очищать. Новые идеи/ошибки — дописывать блоками с датой.
