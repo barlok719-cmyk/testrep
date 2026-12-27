@@ -1,0 +1,380 @@
+[
+  {
+    "id": "i_signin",
+    "label": "ICQ I Sign In",
+    "raw": "icq_i_signin",
+    "bytes": 20660
+  },
+  {
+    "id": "contact_signin",
+    "label": "ICQ Contact Sign In",
+    "raw": "icq_contact_signin",
+    "bytes": 22273
+  },
+  {
+    "id": "outgoing_im",
+    "label": "ICQ Outgoing IM",
+    "raw": "icq_outgoing_im",
+    "bytes": 119971
+  },
+  {
+    "id": "incoming_im",
+    "label": "ICQ Incoming IM (ооу)",
+    "raw": "icq_incoming_im",
+    "bytes": 37571
+  },
+  {
+    "id": "vzryv",
+    "label": "Vzryv",
+    "raw": "vzryv",
+    "bytes": 16235
+  },
+  {
+    "id": "vista_5",
+    "label": "Vista 5",
+    "raw": "vista_5",
+    "bytes": 3232
+  },
+  {
+    "id": "vinni_pux",
+    "label": "Vinni pux",
+    "raw": "vinni_pux",
+    "bytes": 11904
+  },
+  {
+    "id": "topot",
+    "label": "Topot",
+    "raw": "topot",
+    "bytes": 5541
+  },
+  {
+    "id": "tik_tak",
+    "label": "tik-tak",
+    "raw": "tik_tak",
+    "bytes": 13512
+  },
+  {
+    "id": "system",
+    "label": "System",
+    "raw": "system",
+    "bytes": 9239
+  },
+  {
+    "id": "sova",
+    "label": "Sova",
+    "raw": "sova",
+    "bytes": 4092
+  },
+  {
+    "id": "sndonline_9",
+    "label": "sndOnline(9)",
+    "raw": "sndonline_9",
+    "bytes": 17794
+  },
+  {
+    "id": "sndonline_6",
+    "label": "sndOnline(6)",
+    "raw": "sndonline_6",
+    "bytes": 14130
+  },
+  {
+    "id": "sndonline_5",
+    "label": "sndOnline(5)",
+    "raw": "sndonline_5",
+    "bytes": 14335
+  },
+  {
+    "id": "sndonline_4",
+    "label": "sndOnline(4)",
+    "raw": "sndonline_4",
+    "bytes": 7446
+  },
+  {
+    "id": "sndonline_3",
+    "label": "sndOnline(3)",
+    "raw": "sndonline_3",
+    "bytes": 17772
+  },
+  {
+    "id": "sndonline_24",
+    "label": "sndOnline(24)",
+    "raw": "sndonline_24",
+    "bytes": 24423
+  },
+  {
+    "id": "sndonline_23",
+    "label": "sndOnline(23)",
+    "raw": "sndonline_23",
+    "bytes": 12341
+  },
+  {
+    "id": "sndonline_21",
+    "label": "sndOnline(21)",
+    "raw": "sndonline_21",
+    "bytes": 13524
+  },
+  {
+    "id": "sndonline_17",
+    "label": "sndOnline(17)",
+    "raw": "sndonline_17",
+    "bytes": 12883
+  },
+  {
+    "id": "sndonline_15",
+    "label": "sndOnline(15)",
+    "raw": "sndonline_15",
+    "bytes": 12948
+  },
+  {
+    "id": "sndonline_14",
+    "label": "sndOnline(14)",
+    "raw": "sndonline_14",
+    "bytes": 5856
+  },
+  {
+    "id": "sndonline_12",
+    "label": "sndOnline(12)",
+    "raw": "sndonline_12",
+    "bytes": 5211
+  },
+  {
+    "id": "sndonline_11",
+    "label": "sndOnline(11)",
+    "raw": "sndonline_11",
+    "bytes": 25567
+  },
+  {
+    "id": "sndonline_10",
+    "label": "sndOnline(10)",
+    "raw": "sndonline_10",
+    "bytes": 9057
+  },
+  {
+    "id": "sndmsg_6",
+    "label": "sndMsg(6)",
+    "raw": "sndmsg_6",
+    "bytes": 7081
+  },
+  {
+    "id": "sndmsg_5",
+    "label": "sndMsg(5)",
+    "raw": "sndmsg_5",
+    "bytes": 10930
+  },
+  {
+    "id": "sndmsg_29",
+    "label": "sndMsg(29)",
+    "raw": "sndmsg_29",
+    "bytes": 4848
+  },
+  {
+    "id": "sndmsg_24",
+    "label": "sndMsg(24)",
+    "raw": "sndmsg_24",
+    "bytes": 5461
+  },
+  {
+    "id": "sndmsg_23",
+    "label": "sndMsg(23)",
+    "raw": "sndmsg_23",
+    "bytes": 2635
+  },
+  {
+    "id": "sndmsg_22",
+    "label": "sndMsg(22)",
+    "raw": "sndmsg_22",
+    "bytes": 3330
+  },
+  {
+    "id": "sndmsg_21",
+    "label": "sndMsg(21)",
+    "raw": "sndmsg_21",
+    "bytes": 1981
+  },
+  {
+    "id": "sndmsg_20",
+    "label": "sndMsg(20)",
+    "raw": "sndmsg_20",
+    "bytes": 5240
+  },
+  {
+    "id": "sndmsg_2",
+    "label": "sndMsg(2)",
+    "raw": "sndmsg_2",
+    "bytes": 5444
+  },
+  {
+    "id": "sndmsg_19",
+    "label": "sndMsg(19)",
+    "raw": "sndmsg_19",
+    "bytes": 2255
+  },
+  {
+    "id": "sndmsg_18",
+    "label": "sndMsg(18)",
+    "raw": "sndmsg_18",
+    "bytes": 4344
+  },
+  {
+    "id": "sndmsg_17",
+    "label": "sndMsg(17)",
+    "raw": "sndmsg_17",
+    "bytes": 2427
+  },
+  {
+    "id": "sndmsg_16",
+    "label": "sndMsg(16)",
+    "raw": "sndmsg_16",
+    "bytes": 2999
+  },
+  {
+    "id": "sndmsg_15",
+    "label": "sndMsg(15)",
+    "raw": "sndmsg_15",
+    "bytes": 2580
+  },
+  {
+    "id": "smotri_suda",
+    "label": "smotri suda",
+    "raw": "smotri_suda",
+    "bytes": 3012
+  },
+  {
+    "id": "petyh",
+    "label": "Petyh",
+    "raw": "petyh",
+    "bytes": 9476
+  },
+  {
+    "id": "masyanya_pritopal",
+    "label": "Masyanya pritopal",
+    "raw": "masyanya_pritopal",
+    "bytes": 7523
+  },
+  {
+    "id": "isignout",
+    "label": "ISignOut",
+    "raw": "isignout",
+    "bytes": 15822
+  },
+  {
+    "id": "incomingxtra",
+    "label": "IncomingXtra",
+    "raw": "incomingxtra",
+    "bytes": 12217
+  },
+  {
+    "id": "incomingsms",
+    "label": "IncomingSMS",
+    "raw": "incomingsms",
+    "bytes": 12374
+  },
+  {
+    "id": "incomingmail",
+    "label": "IncomingMail",
+    "raw": "incomingmail",
+    "bytes": 11121
+  },
+  {
+    "id": "icq_on6line",
+    "label": "icq_on6line",
+    "raw": "icq_on6line",
+    "bytes": 8825
+  },
+  {
+    "id": "icq_on5line",
+    "label": "icq_on5line",
+    "raw": "icq_on5line",
+    "bytes": 10452
+  },
+  {
+    "id": "icq_msgsent",
+    "label": "icq_msgsent",
+    "raw": "icq_msgsent",
+    "bytes": 19203
+  },
+  {
+    "id": "ice_mc",
+    "label": "ice_mc",
+    "raw": "ice_mc",
+    "bytes": 5015
+  },
+  {
+    "id": "hello",
+    "label": "hello",
+    "raw": "hello",
+    "bytes": 5384
+  },
+  {
+    "id": "hello_kto_tam",
+    "label": "hello-kto-tam",
+    "raw": "hello_kto_tam",
+    "bytes": 4130
+  },
+  {
+    "id": "ft_incoming",
+    "label": "ft_incoming",
+    "raw": "ft_incoming",
+    "bytes": 5932
+  },
+  {
+    "id": "formula1",
+    "label": "formula1",
+    "raw": "formula1",
+    "bytes": 3192
+  },
+  {
+    "id": "detskijsmeh",
+    "label": "Detskijsmeh",
+    "raw": "detskijsmeh",
+    "bytes": 25783
+  },
+  {
+    "id": "cosmic",
+    "label": "cosmic",
+    "raw": "cosmic",
+    "bytes": 7578
+  },
+  {
+    "id": "composing",
+    "label": "composing",
+    "raw": "composing",
+    "bytes": 7338
+  },
+  {
+    "id": "bye_bye",
+    "label": "bye-bye",
+    "raw": "bye_bye",
+    "bytes": 6011
+  },
+  {
+    "id": "bulk",
+    "label": "Bulk",
+    "raw": "bulk",
+    "bytes": 5727
+  },
+  {
+    "id": "s_4ixnul",
+    "label": "4ixnul",
+    "raw": "s_4ixnul",
+    "bytes": 2116
+  },
+  {
+    "id": "s_1aya_krov",
+    "label": "1aya krov",
+    "raw": "s_1aya_krov",
+    "bytes": 2796
+  },
+  {
+    "id": "type_tick",
+    "label": "Тик (система)",
+    "raw": "",
+    "bytes": 0
+  },
+  {
+    "id": "off",
+    "label": "Выкл",
+    "raw": "",
+    "bytes": 0
+  }
+]

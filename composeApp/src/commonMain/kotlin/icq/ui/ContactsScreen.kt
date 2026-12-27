@@ -33,6 +33,7 @@ import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
 import icq.theme.IcStatus
 import icq.theme.StatusSprite
+import icq.brand.SettingsGearIcon
 import icq.theme.appSkin
 
 @Composable
@@ -153,7 +154,7 @@ fun ContactsScreen(
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onOpenSettings) { Text("⚙", color = skin.accent) }
+            TextButton(onClick = onOpenSettings) { SettingsGearIcon(size = 22.dp) }
             TextButton(onClick = onOpenProfile) {
                 Text(if (s.locale.name == "Ru") "Профиль" else "Profile", color = skin.accent)
             }

@@ -2,7 +2,7 @@ package icq.settings
 
 /**
  * Sound / vibration preferences.
- * Defaults use original ICQ "Incoming IM" (classic message chime).
+ * Defaults: classic Incoming IM + composing (typing) from sound pack.
  */
 data class SoundSettings(
     val masterEnabled: Boolean = true,
@@ -10,44 +10,24 @@ data class SoundSettings(
     val typingEnabled: Boolean = true,
     val sentEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
-    /** Default: original ICQ Incoming IM ("oo-oo"). */
     val incomingSoundId: String = "incoming_im",
-    val typingSoundId: String = "type_tick",
-    val sentSoundId: String = "outgoing_im",
+    val typingSoundId: String = "composing",
+    val sentSoundId: String = "icq_msgsent",
     val volume: Int = 80,
     val vibePattern: String = "short",
 ) {
     companion object {
         val Default = SoundSettings()
 
-        /**
-         * All original clips from ICQTheme.res + short system tick.
-         * Labels match ID3 titles from the JAR where possible.
-         */
-        val incomingChoices = listOf(
-            "incoming_im" to "ICQ Incoming IM (ооу)",
-            "contact_signin" to "ICQ Contact Sign In",
-            "outgoing_im" to "ICQ Outgoing IM",
-            "i_signin" to "ICQ I Sign In",
-            "type_tick" to "Тик (система)",
-            "off" to "Выкл",
-        )
+        /** Full pack for dropdowns (labels from file names / ID3). */
+        val incomingChoices: List<Pair<String, String>>
+            get() = SoundCatalog.all.map { it.id to it.label }
 
-        val typingChoices = listOf(
-            "type_tick" to "Тик (система)",
-            "contact_signin" to "ICQ Contact Sign In",
-            "incoming_im" to "ICQ Incoming IM",
-            "off" to "Выкл",
-        )
+        val typingChoices: List<Pair<String, String>>
+            get() = SoundCatalog.all.map { it.id to it.label }
 
-        val sentChoices = listOf(
-            "outgoing_im" to "ICQ Outgoing IM",
-            "incoming_im" to "ICQ Incoming IM (ооу)",
-            "i_signin" to "ICQ I Sign In",
-            "contact_signin" to "ICQ Contact Sign In",
-            "type_tick" to "Тик (система)",
-            "off" to "Выкл",
-        )
+        val sentChoices: List<Pair<String, String>>
+            get() = SoundCatalog.all.map { it.id to it.label }
 
         val vibeChoices = listOf(
             "off" to "Выкл",
@@ -64,7 +44,6 @@ interface SoundPlayer {
     fun playSent()
     fun vibratePreview()
     fun applyVolume(volume0to100: Int)
-    /** Preview any catalog id (settings UI). */
     fun playPreview(soundId: String) = Unit
 }
 
