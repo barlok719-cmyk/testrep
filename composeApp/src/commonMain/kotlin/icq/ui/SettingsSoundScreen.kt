@@ -141,9 +141,9 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
 
         Text(
             if (ru)
-                "Сейчас системные тоны. Звуки из оригинальной ICQ — после вырезки из JAR."
+                "Звуки входящих/исходящих — из ICQ JAR. Печать — короткий системный тик."
             else
-                "System tones for now. Original ICQ sounds after JAR extract.",
+                "Incoming/outgoing from ICQ JAR. Typing stays a short system tick.",
             color = skin.muted,
             fontSize = 11.sp,
             modifier = Modifier.padding(12.dp),

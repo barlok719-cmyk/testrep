@@ -360,3 +360,8 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 - `main` обновлён fast-forward: `e25cc57` → `d31f928` (вся ветка `architecture/cleanup-0.2.0`)
 - Architecture Cleanup 0.2.0 теперь на main
 - Ветка `architecture/cleanup-0.2.0` сохранена на remote (можно оставить как историческую)
+
+### 2026-12-27 — Лого, launcher, звуки JAR, вибро-превью
+- Лого/иконка: очистка серой матовой каймы (alpha), `zombiq_logo` на Splash + SignIn; mipmap ic_launcher из icon.png
+- Звуки: MP3 из Themes/ICQTheme.res → assets/sounds + res/raw (incoming/contact/signin/outgoing); MediaPlayer в AndroidSoundPlayer
+- Вибрация: `VIBRATE` permission; preview без жёсткой зависимости от «включено заранее»
