@@ -11,7 +11,9 @@ data class SoundSettings(
     val sentEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
     val incomingSoundId: String = "incoming_im",
-    val typingSoundId: String = "composing",
+    /** Short tick when message arrives in the already-open chat. */
+    val activeChatSoundId: String = "jimm_message",
+    val typingSoundId: String = "jimm_typing",
     val sentSoundId: String = "icq_msgsent",
     val volume: Int = 80,
     val vibePattern: String = "short",
@@ -40,6 +42,8 @@ data class SoundSettings(
 
 interface SoundPlayer {
     fun playIncoming()
+    /** Message arrived while this chat is open (short). */
+    fun playActiveChat()
     fun playTyping()
     fun playSent()
     fun vibratePreview()
@@ -49,6 +53,7 @@ interface SoundPlayer {
 
 object NoOpSoundPlayer : SoundPlayer {
     override fun playIncoming() = Unit
+    override fun playActiveChat() = Unit
     override fun playTyping() = Unit
     override fun playSent() = Unit
     override fun vibratePreview() = Unit

@@ -5,6 +5,8 @@ data class SoundEntry(val id: String, val label: String, val rawName: String)
 
 object SoundCatalog {
     val all: List<SoundEntry> = listOf(
+        SoundEntry("jimm_typing", "Jimm typing (оригинал)", "jimm_typing"),
+        SoundEntry("jimm_message", "Jimm message (короткий)", "jimm_message"),
         SoundEntry("i_signin", "ICQ I Sign In", "icq_i_signin"),
         SoundEntry("contact_signin", "ICQ Contact Sign In", "icq_contact_signin"),
         SoundEntry("outgoing_im", "ICQ Outgoing IM", "icq_outgoing_im"),

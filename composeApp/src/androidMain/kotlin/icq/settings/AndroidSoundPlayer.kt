@@ -143,6 +143,14 @@ class AndroidSoundPlayer(
         if (s.vibrationEnabled && s.vibePattern != "off") vibratePattern(s.vibePattern)
     }
 
+    override fun playActiveChat() {
+        val s = cfg()
+        if (!s.masterEnabled || !s.incomingEnabled) return
+        val id = s.activeChatSoundId
+        if (id == "off") return
+        playById(id)
+    }
+
     override fun playTyping() {
         val s = cfg()
         if (!s.masterEnabled || !s.typingEnabled || s.typingSoundId == "off") return

@@ -3,7 +3,9 @@ package icq.net
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import icq.chat.ActiveChat
 import icq.chat.ChatLocator
+import icq.settings.SoundLocator
 import icq.contacts.Contact
 import icq.contacts.ContactGroup
 import icq.contacts.RosterLocator
@@ -97,6 +99,13 @@ object NetworkSession {
             }
             is ProtocolEvent.IncomingMessage -> {
                 ChatLocator.messages.appendIncoming(event.contactId, event.text)
+            
+                val openId = ActiveChat.contactId
+                if (openId != null && openId == event.contactId) {
+                    SoundLocator.player.playActiveChat()
+                } else {
+                    SoundLocator.player.playIncoming()
+                }
             }
             is ProtocolEvent.DeliveryAck -> {
                 log.info(

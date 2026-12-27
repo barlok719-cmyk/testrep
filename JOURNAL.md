@@ -371,3 +371,9 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 - Дефолт входящего = Incoming IM; в настройках выбор из списка оригинальных клипов
 - generate_launcher_icon.py берёт brand icon.png (больше не рисует зелёную Z)
 - Статусы: ic_status_* → android drawable + StatusSprite actual
+
+### 2026-12-27 — Jimm typing + звук в открытом чате
+- Из Jimm (GitHub): `jimm_typing.mp3`, `jimm_message.mp3` (короткий)
+- Дефолт typing = jimm_typing; в открытом чате = jimm_message (не полный ооу)
+- ActiveChat.contactId; IncomingMessage → playActiveChat vs playIncoming
+- В Jimm файлы: message.mp3 / online.mp3 / typing.mp3 (Notify.java)

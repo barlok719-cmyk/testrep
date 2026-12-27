@@ -110,7 +110,15 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
             },
         )
         SoundDropdown(
-            title = if (ru) "Набор / печатает" else "Typing / composing",
+            title = if (ru) "В открытом чате (короткий, не ооу)" else "In open chat (short, not full alert)",
+            selectedId = cfg.activeChatSoundId,
+            onSelect = { id ->
+                apply(cfg.copy(activeChatSoundId = id))
+                SoundLocator.player.playPreview(id)
+            },
+        )
+        SoundDropdown(
+            title = if (ru) "Набор / печатает (Jimm typing по умолчанию)" else "Typing / composing (Jimm typing default)",
             selectedId = cfg.typingSoundId,
             onSelect = { id ->
                 apply(cfg.copy(typingSoundId = id, typingEnabled = id != "off"))

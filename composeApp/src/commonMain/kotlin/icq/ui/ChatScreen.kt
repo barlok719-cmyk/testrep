@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.chat.ActiveChat
 import icq.chat.ChatLocator
 import icq.chat.ChatMessage
 import icq.chat.MessageStatus
@@ -48,6 +50,10 @@ fun ChatScreen(
     store: MessageStore = ChatLocator.messages,
 ) {
     val skin = appSkin
+    DisposableEffect(contact.id) {
+        ActiveChat.contactId = contact.id
+        onDispose { if (ActiveChat.contactId == contact.id) ActiveChat.contactId = null }
+    }
     val s = appStrings
     var input by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
