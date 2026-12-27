@@ -19,6 +19,15 @@ def main() -> None:
         shutil.copy2(p, DRAWABLE / p.name)
         n += 1
         print("drawable", p.name)
+    # Brand logo (must survive atlas-only workflows)
+    brand_logo = ROOT / "assets" / "brand" / "icons" / "logo_clean.png"
+    if not brand_logo.is_file():
+        brand_logo = ROOT / "assets" / "brand" / "icons" / "logo.png"
+    if brand_logo.is_file():
+        dest = DRAWABLE / "zombiq_logo.png"
+        shutil.copy2(brand_logo, dest)
+        n += 1
+        print("drawable zombiq_logo.png (brand)")
     for p in ATLAS.glob("*.json"):
         shutil.copy2(p, FILES / p.name)
         print("files", p.name)

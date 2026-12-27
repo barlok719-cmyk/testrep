@@ -1,6 +1,5 @@
 package icq.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,9 +34,7 @@ import androidx.compose.ui.unit.sp
 import icq.i18n.AppLocale
 import icq.i18n.appStrings
 import icq.account.AccountResult
-import icq.resources.Res
-import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.layout.ContentScale
+import icq.brand.BrandLogoImage
 import androidx.compose.foundation.layout.size
 import icq.account.AccountSession
 import icq.net.NetworkSession
@@ -82,12 +79,7 @@ fun SignInScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(Res.drawable.zombiq_logo),
-                contentDescription = "ZombiQ",
-                modifier = Modifier.size(88.dp),
-                contentScale = ContentScale.Fit,
-            )
+            BrandLogoImage(modifier = Modifier.size(88.dp))
             Spacer(modifier = Modifier.height(8.dp))
             Text("ZombiQ", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = skin.accent)
             Text(s.appTagline, fontSize = 14.sp, color = skin.muted)
