@@ -2,33 +2,50 @@ package icq.settings
 
 /**
  * Sound / vibration preferences.
- * Volume 0..100. Vibe patterns: off / short / double / long.
+ * Defaults use original ICQ "Incoming IM" (classic message chime).
  */
 data class SoundSettings(
     val masterEnabled: Boolean = true,
     val incomingEnabled: Boolean = true,
     val typingEnabled: Boolean = true,
-    val sentEnabled: Boolean = false,
+    val sentEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
-    val incomingSoundId: String = "msg",
-    val typingSoundId: String = "type",
+    /** Default: original ICQ Incoming IM ("oo-oo"). */
+    val incomingSoundId: String = "incoming_im",
+    val typingSoundId: String = "type_tick",
+    val sentSoundId: String = "outgoing_im",
     val volume: Int = 80,
     val vibePattern: String = "short",
 ) {
     companion object {
         val Default = SoundSettings()
 
+        /**
+         * All original clips from ICQTheme.res + short system tick.
+         * Labels match ID3 titles from the JAR where possible.
+         */
         val incomingChoices = listOf(
-            "msg" to "Сообщение",
-            "icq" to "ICQ classic",
-            "soft" to "Тихий",
-            "high" to "Громкий",
+            "incoming_im" to "ICQ Incoming IM (ооу)",
+            "contact_signin" to "ICQ Contact Sign In",
+            "outgoing_im" to "ICQ Outgoing IM",
+            "i_signin" to "ICQ I Sign In",
+            "type_tick" to "Тик (система)",
             "off" to "Выкл",
         )
 
         val typingChoices = listOf(
-            "type" to "Печать",
-            "click" to "Клик",
+            "type_tick" to "Тик (система)",
+            "contact_signin" to "ICQ Contact Sign In",
+            "incoming_im" to "ICQ Incoming IM",
+            "off" to "Выкл",
+        )
+
+        val sentChoices = listOf(
+            "outgoing_im" to "ICQ Outgoing IM",
+            "incoming_im" to "ICQ Incoming IM (ооу)",
+            "i_signin" to "ICQ I Sign In",
+            "contact_signin" to "ICQ Contact Sign In",
+            "type_tick" to "Тик (система)",
             "off" to "Выкл",
         )
 
@@ -47,6 +64,8 @@ interface SoundPlayer {
     fun playSent()
     fun vibratePreview()
     fun applyVolume(volume0to100: Int)
+    /** Preview any catalog id (settings UI). */
+    fun playPreview(soundId: String) = Unit
 }
 
 object NoOpSoundPlayer : SoundPlayer {
@@ -55,6 +74,7 @@ object NoOpSoundPlayer : SoundPlayer {
     override fun playSent() = Unit
     override fun vibratePreview() = Unit
     override fun applyVolume(volume0to100: Int) = Unit
+    override fun playPreview(soundId: String) = Unit
 }
 
 object SoundLocator {

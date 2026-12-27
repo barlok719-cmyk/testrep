@@ -365,3 +365,9 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 - Лого/иконка: очистка серой матовой каймы (alpha), `zombiq_logo` на Splash + SignIn; mipmap ic_launcher из icon.png
 - Звуки: MP3 из Themes/ICQTheme.res → assets/sounds + res/raw (incoming/contact/signin/outgoing); MediaPlayer в AndroidSoundPlayer
 - Вибрация: `VIBRATE` permission; preview без жёсткой зависимости от «включено заранее»
+
+### 2026-12-27 — ICQ original sounds, launcher, status bitmaps
+- Звуки из JAR по ID3: Incoming IM (ооу), Outgoing IM, Contact Sign In, I Sign In
+- Дефолт входящего = Incoming IM; в настройках выбор из списка оригинальных клипов
+- generate_launcher_icon.py берёт brand icon.png (больше не рисует зелёную Z)
+- Статусы: ic_status_* → android drawable + StatusSprite actual

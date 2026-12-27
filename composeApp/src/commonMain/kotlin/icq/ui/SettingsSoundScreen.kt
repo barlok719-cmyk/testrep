@@ -94,7 +94,7 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
                 apply(cfg.copy(volume = iv))
             },
             onValueChangeFinished = {
-                SoundLocator.player.playIncoming()
+                SoundLocator.player.playPreview(cfg.incomingSoundId)
             },
             valueRange = 0f..100f,
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -109,7 +109,7 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
         SoundSettings.incomingChoices.forEach { (id, label) ->
             ChoiceRow(label, cfg.incomingSoundId == id) {
                 apply(cfg.copy(incomingSoundId = id))
-                SoundLocator.player.playIncoming()
+                SoundLocator.player.playPreview(id)
             }
         }
 
@@ -122,7 +122,20 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
         SoundSettings.typingChoices.forEach { (id, label) ->
             ChoiceRow(label, cfg.typingSoundId == id) {
                 apply(cfg.copy(typingSoundId = id))
-                SoundLocator.player.playTyping()
+                SoundLocator.player.playPreview(id)
+            }
+        }
+
+        Text(
+            if (ru) "Исходящее сообщение" else "Outgoing message",
+            color = skin.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
+        )
+        SoundSettings.sentChoices.forEach { (id, label) ->
+            ChoiceRow(label, cfg.sentSoundId == id) {
+                apply(cfg.copy(sentSoundId = id, sentEnabled = id != "off"))
+                SoundLocator.player.playPreview(id)
             }
         }
 
@@ -141,9 +154,9 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
 
         Text(
             if (ru)
-                "Звуки входящих/исходящих — из ICQ JAR. Печать — короткий системный тик."
+                "По умолчанию: ICQ Incoming IM («ооу»). Все клипы из оригинального JAR, имена из ID3."
             else
-                "Incoming/outgoing from ICQ JAR. Typing stays a short system tick.",
+                "Default: ICQ Incoming IM. All clips from original JAR (ID3 titles).",
             color = skin.muted,
             fontSize = 11.sp,
             modifier = Modifier.padding(12.dp),

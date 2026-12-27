@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generate mipmap ic_launcher if missing (neon green badge)."""
+"""Generate mipmap ic_launcher from brand icon.png (not the neon Z placeholder)."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "composeApp" / "src" / "androidMain" / "res"
+BRAND = ROOT / "assets" / "brand" / "icons"
 SIZES = {
     "mipmap-mdpi": 48,
     "mipmap-hdpi": 72,
@@ -13,39 +14,49 @@ SIZES = {
     "mipmap-xxxhdpi": 192,
 }
 
-def make_icon(size: int) -> Image.Image:
-    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    pad = max(2, size // 16)
-    # rounded square bg
-    d.rounded_rectangle(
-        (pad, pad, size - pad - 1, size - pad - 1),
-        radius=size // 5,
-        fill=(12, 40, 18, 255),
-        outline=(80, 255, 100, 255),
-        width=max(2, size // 24),
-    )
-    # inner glow circle
-    m = size // 2
-    r = size // 3
-    d.ellipse((m - r, m - r, m + r, m + r), fill=(60, 200, 80, 255))
-    # letter Z
-    try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size // 2)
-    except Exception:
-        font = ImageFont.load_default()
-    text = "Z"
-    bbox = d.textbbox((0, 0), text, font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    d.text(((size - tw) / 2 - bbox[0], (size - th) / 2 - bbox[1]), text, fill=(255, 255, 255, 255), font=font)
+
+def clean_alpha(im: Image.Image, thr: int = 40) -> Image.Image:
+    im = im.convert("RGBA")
+    px = im.load()
+    w, h = im.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a < thr:
+                px[x, y] = (r, g, b, 0)
+                continue
+            mx, mn = max(r, g, b), min(r, g, b)
+            if a < 220 and (mx - mn) < 18 and 100 < mx < 200:
+                px[x, y] = (r, g, b, 0)
     return im
 
-def main():
+
+def fit_square(im: Image.Image, size: int) -> Image.Image:
+    im = im.convert("RGBA")
+    im.thumbnail((size, size), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    x = (size - im.size[0]) // 2
+    y = (size - im.size[1]) // 2
+    canvas.alpha_composite(im, (x, y))
+    return canvas
+
+
+def main() -> None:
+    src = BRAND / "icon_clean.png"
+    if not src.is_file():
+        src = BRAND / "icon.png"
+    if not src.is_file():
+        raise SystemExit(f"missing brand icon: {src}")
+    icon = clean_alpha(Image.open(src))
     for folder, size in SIZES.items():
         out = RES / folder / "ic_launcher.png"
         out.parent.mkdir(parents=True, exist_ok=True)
-        make_icon(size).save(out, "PNG")
+        fit_square(icon, size).save(out, "PNG")
+        # also round alias if present
+        round_out = RES / folder / "ic_launcher_round.png"
+        fit_square(icon, size).save(round_out, "PNG")
         print(out.relative_to(ROOT), out.stat().st_size)
+
 
 if __name__ == "__main__":
     main()
