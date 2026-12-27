@@ -14,8 +14,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import icq.account.AccountSession
 import icq.ads.AdBanner
 import icq.ads.AdPlacement
 import icq.ads.AdsLocator
@@ -25,10 +27,7 @@ import icq.i18n.LocalStrings
 import icq.i18n.Strings
 import icq.log.LogLocator
 import icq.log.info
-import icq.account.AccountSession
 import icq.net.NetworkSession
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 import icq.platform.AppBackHandler
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
@@ -47,13 +46,53 @@ import icq.ui.SettingsHubScreen
 import icq.ui.SettingsSoundScreen
 import icq.ui.SignInScreen
 import icq.ui.SplashScreen
+import kotlinx.coroutines.launch
 
 @Composable
 fun IcApp() {
     var screen by remember { mutableStateOf(Screen.Splash) }
+    var backStack by remember { mutableStateOf(listOf<Screen>()) }
     var chatContact by remember { mutableStateOf<Contact?>(null) }
     val ads = remember { AdsLocator.manager }
     val scope = rememberCoroutineScope()
+
+    fun navigate(to: Screen, clearStack: Boolean = false) {
+        if (clearStack) {
+            backStack = emptyList()
+            screen = to
+            return
+        }
+        if (screen == to) return
+        // Do not push Splash onto the stack
+        if (screen != Screen.Splash) {
+            backStack = backStack + screen
+        }
+        screen = to
+    }
+
+    fun goBack() {
+        if (backStack.isNotEmpty()) {
+            val prev = backStack.last()
+            backStack = backStack.dropLast(1)
+            if (screen == Screen.Chat) {
+                chatContact = null
+            }
+            screen = prev
+            return
+        }
+        // Fallback roots only
+        when (screen) {
+            Screen.Chat -> {
+                chatContact = null
+                screen = Screen.Contacts
+            }
+            Screen.Contacts -> {
+                // Leave network as-is; user can sign in again
+                screen = Screen.SignIn
+            }
+            else -> Unit
+        }
+    }
 
     LaunchedEffect(Unit) {
         LogLocator.logger.info(
@@ -64,23 +103,9 @@ fun IcApp() {
         ads.refreshIfNeeded()
     }
 
+    // System back: one level up, not always Contacts
     AppBackHandler(enabled = screen != Screen.Splash && screen != Screen.SignIn) {
-        when (screen) {
-            Screen.Chat -> {
-                chatContact = null
-                screen = Screen.Contacts
-            }
-            Screen.Contacts -> screen = Screen.SignIn
-            Screen.Profile,
-            Screen.PackPreview,
-            Screen.Log,
-            Screen.SettingsHub -> screen = Screen.Contacts
-            Screen.SettingsProfile,
-            Screen.SettingsAppearance,
-            Screen.SettingsSound,
-            Screen.SettingsAccount -> screen = Screen.SettingsHub
-            Screen.SignIn, Screen.Splash -> Unit
-        }
+        goBack()
     }
 
     val store = SettingsLocator.settings
@@ -121,67 +146,77 @@ fun IcApp() {
                     Column(modifier = Modifier.weight(1f).fillMaxSize()) {
                         when (screen) {
                             Screen.Splash -> SplashScreen(
-                                onFinished = { screen = Screen.SignIn },
+                                onFinished = { navigate(Screen.SignIn, clearStack = true) },
                             )
                             Screen.SignIn -> SignInScreen(
-                                onContinue = { screen = Screen.Contacts },
-                                onOpenAtlas = { screen = Screen.Profile },
-                                onOpenPack = { screen = Screen.PackPreview },
+                                onContinue = {
+                                    // Logged in: fresh root at Contacts
+                                    navigate(Screen.Contacts, clearStack = true)
+                                },
+                                // Same pack *selection* as in Appearance (list → open pack)
+                                onOpenAtlas = { navigate(Screen.Profile) },
+                                onOpenPack = { navigate(Screen.SettingsAppearance) },
                             )
                             Screen.Contacts -> ContactsScreen(
                                 onOpenChat = { c ->
                                     chatContact = c
-                                    screen = Screen.Chat
+                                    navigate(Screen.Chat)
                                 },
-                                onOpenPack = { screen = Screen.PackPreview },
-                                onOpenProfile = { screen = Screen.Profile },
-                                onSignOut = { scope.launch { AccountSession.logout(); NetworkSession.signOut(); screen = Screen.SignIn } },
-                                onOpenLog = { screen = Screen.Log },
-                                onOpenSettings = { screen = Screen.SettingsHub },
+                                onOpenPack = { navigate(Screen.SettingsAppearance) },
+                                onOpenSettings = { navigate(Screen.SettingsHub) },
+                                onOpenProfile = { navigate(Screen.Profile) },
+                                onOpenLog = { navigate(Screen.Log) },
+                                onSignOut = {
+                                    scope.launch {
+                                        AccountSession.logout()
+                                        NetworkSession.signOut()
+                                        navigate(Screen.SignIn, clearStack = true)
+                                    }
+                                },
                             )
                             Screen.Chat -> {
                                 val c = chatContact
                                 if (c == null) {
-                                    screen = Screen.Contacts
+                                    navigate(Screen.Contacts, clearStack = true)
                                 } else {
                                     ChatScreen(
                                         contact = c,
-                                        onBack = { screen = Screen.Contacts },
+                                        onBack = { goBack() },
                                     )
                                 }
                             }
                             Screen.Profile, Screen.SettingsProfile -> ProfileScreen(
-                                onBack = {
-                                    screen = if (screen == Screen.SettingsProfile) {
-                                        Screen.SettingsHub
-                                    } else {
-                                        Screen.Contacts
-                                    }
-                                },
+                                onBack = { goBack() },
                             )
                             Screen.PackPreview -> PackPreviewScreen(
-                                onBack = { screen = Screen.Contacts },
+                                onBack = { goBack() },
                             )
                             Screen.Log -> LogScreen(
-                                onBack = { screen = Screen.Contacts },
+                                onBack = { goBack() },
                             )
                             Screen.SettingsHub -> SettingsHubScreen(
-                                onBack = { screen = Screen.Contacts },
-                                onProfile = { screen = Screen.SettingsProfile },
-                                onAppearance = { screen = Screen.SettingsAppearance },
-                                onSound = { screen = Screen.SettingsSound },
-                                onAccount = { screen = Screen.SettingsAccount },
+                                onBack = { goBack() },
+                                onProfile = { navigate(Screen.SettingsProfile) },
+                                onAppearance = { navigate(Screen.SettingsAppearance) },
+                                onSound = { navigate(Screen.SettingsSound) },
+                                onAccount = { navigate(Screen.SettingsAccount) },
                             )
                             Screen.SettingsAppearance -> SettingsAppearanceScreen(
-                                onBack = { screen = Screen.SettingsHub },
-                                onOpenPack = { screen = Screen.PackPreview },
+                                onBack = { goBack() },
+                                onOpenPack = { navigate(Screen.PackPreview) },
                             )
                             Screen.SettingsSound -> SettingsSoundScreen(
-                                onBack = { screen = Screen.SettingsHub },
+                                onBack = { goBack() },
                             )
                             Screen.SettingsAccount -> SettingsAccountScreen(
-                                onBack = { screen = Screen.SettingsHub },
-                                onSignOut = { scope.launch { AccountSession.logout(); NetworkSession.signOut(); screen = Screen.SignIn } },
+                                onBack = { goBack() },
+                                onSignOut = {
+                                    scope.launch {
+                                        AccountSession.logout()
+                                        NetworkSession.signOut()
+                                        navigate(Screen.SignIn, clearStack = true)
+                                    }
+                                },
                             )
                         }
                     }
