@@ -94,8 +94,20 @@ object NetworkSession {
                 )
             }
             is ProtocolEvent.Presence -> {
+                val prev = RosterLocator.repository.groups()
+                    .flatMap { it.contacts }
+                    .find { it.id == event.contactId }
+                    ?.status
                 RosterLocator.repository.updatePresence(event.contactId, event.status, event.statusText)
                 groups = RosterLocator.repository.groups()
+                val wasOff = prev == null || prev == icq.theme.IcStatus.Offline || prev == icq.theme.IcStatus.Invisible
+                val nowOn = event.status != icq.theme.IcStatus.Offline && event.status != icq.theme.IcStatus.Invisible
+                val nowOff = event.status == icq.theme.IcStatus.Offline
+                if (wasOff && nowOn) {
+                    SoundLocator.player.playOnline()
+                } else if (nowOff && prev != null && prev != icq.theme.IcStatus.Offline) {
+                    SoundLocator.player.playOffline()
+                }
             }
             is ProtocolEvent.IncomingMessage -> {
                 ChatLocator.messages.appendIncoming(event.contactId, event.text)

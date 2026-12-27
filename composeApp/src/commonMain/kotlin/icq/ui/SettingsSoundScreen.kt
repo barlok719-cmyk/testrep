@@ -134,6 +134,23 @@ fun SettingsSoundScreen(onBack: () -> Unit) {
             },
         )
 
+        SoundDropdown(
+            title = if (ru) "Контакт в сети (по умолчанию выкл — не пиликает всем)" else "Contact online (default off)",
+            selectedId = if (cfg.onlineEnabled) cfg.onlineSoundId else "off",
+            onSelect = { id ->
+                apply(cfg.copy(onlineSoundId = id, onlineEnabled = id != "off"))
+                SoundLocator.player.playPreview(id)
+            },
+        )
+        SoundDropdown(
+            title = if (ru) "Контакт оффлайн" else "Contact offline",
+            selectedId = if (cfg.offlineEnabled) cfg.offlineSoundId else "off",
+            onSelect = { id ->
+                apply(cfg.copy(offlineSoundId = id, offlineEnabled = id != "off"))
+                SoundLocator.player.playPreview(id)
+            },
+        )
+
         Text(
             if (ru) "Вибрация (тап = попробовать)" else "Vibration (tap to try)",
             color = skin.muted,

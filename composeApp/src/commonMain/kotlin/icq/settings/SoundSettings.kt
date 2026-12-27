@@ -15,6 +15,11 @@ data class SoundSettings(
     val activeChatSoundId: String = "jimm_message",
     val typingSoundId: String = "jimm_typing",
     val sentSoundId: String = "icq_msgsent",
+    /** Contact came online — default off (spammy). */
+    val onlineEnabled: Boolean = false,
+    val onlineSoundId: String = "sndonline_3",
+    val offlineEnabled: Boolean = false,
+    val offlineSoundId: String = "off",
     val volume: Int = 80,
     val vibePattern: String = "short",
 ) {
@@ -46,6 +51,8 @@ interface SoundPlayer {
     fun playActiveChat()
     fun playTyping()
     fun playSent()
+    fun playOnline()
+    fun playOffline()
     fun vibratePreview()
     fun applyVolume(volume0to100: Int)
     fun playPreview(soundId: String) = Unit
@@ -56,6 +63,8 @@ object NoOpSoundPlayer : SoundPlayer {
     override fun playActiveChat() = Unit
     override fun playTyping() = Unit
     override fun playSent() = Unit
+    override fun playOnline() = Unit
+    override fun playOffline() = Unit
     override fun vibratePreview() = Unit
     override fun applyVolume(volume0to100: Int) = Unit
     override fun playPreview(soundId: String) = Unit

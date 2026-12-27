@@ -29,6 +29,9 @@ import icq.packs.PackIcqAnimated
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
+import icq.brand.BrandLogoImage
+import icq.brand.BrandLogoPrefs
+import icq.brand.LogoVariant
 import icq.theme.BuiltinSkins
 import icq.theme.appSkin
 
@@ -100,6 +103,46 @@ fun SettingsAppearanceScreen(
                     Text(option.description, color = skin.muted, fontSize = 11.sp)
                 }
                 if (selected) Text("✓", color = option.accent, fontSize = 16.sp)
+            }
+        }
+
+        Text(
+            if (ru) "Логотип (без текста)" else "Logo (no text)",
+            color = skin.muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(
+                LogoVariant.Normal to (if (ru) "Обычный" else "Normal"),
+                LogoVariant.Snow to (if (ru) "Снежный" else "Snow"),
+                LogoVariant.Christmas to (if (ru) "Новогодний" else "New Year"),
+            ).forEach { (v, label) ->
+                val sel = BrandLogoPrefs.variant == v
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(4.dp)
+                        .background(if (sel) skin.header else skin.surface, RoundedCornerShape(10.dp))
+                        .border(
+                            if (sel) 2.dp else 1.dp,
+                            if (sel) skin.accent else skin.muted.copy(alpha = 0.25f),
+                            RoundedCornerShape(10.dp),
+                        )
+                        .clickable { BrandLogoPrefs.variant = v }
+                        .padding(8.dp),
+                ) {
+                    BrandLogoImage(modifier = Modifier.size(56.dp), variant = v)
+                    Spacer(Modifier.height(6.dp))
+                    Text(label, color = skin.onBackground, fontSize = 11.sp)
+                }
             }
         }
 

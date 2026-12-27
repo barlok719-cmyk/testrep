@@ -163,6 +163,18 @@ class AndroidSoundPlayer(
         playById(s.sentSoundId)
     }
 
+    override fun playOnline() {
+        val s = cfg()
+        if (!s.masterEnabled || !s.onlineEnabled || s.onlineSoundId == "off") return
+        playById(s.onlineSoundId)
+    }
+
+    override fun playOffline() {
+        val s = cfg()
+        if (!s.masterEnabled || !s.offlineEnabled || s.offlineSoundId == "off") return
+        playById(s.offlineSoundId)
+    }
+
     override fun vibratePreview() {
         val pattern = cfg().vibePattern
         if (pattern == "off") return
