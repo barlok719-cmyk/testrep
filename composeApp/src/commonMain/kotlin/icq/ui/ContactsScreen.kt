@@ -101,7 +101,7 @@ fun ContactsScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StatusSprite(status = me.status, size = 26.dp)
+            StatusSprite(status = me.status, size = 36.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -154,7 +154,7 @@ fun ContactsScreen(
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onOpenSettings) { SettingsGearIcon(size = 22.dp) }
+            TextButton(onClick = onOpenSettings) { SettingsGearIcon(size = 32.dp) }
             TextButton(onClick = onOpenProfile) {
                 Text(if (s.locale.name == "Ru") "Профиль" else "Profile", color = skin.accent)
             }
@@ -211,7 +211,7 @@ private fun ContactRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusSprite(status = contact.status, size = 24.dp)
+        StatusSprite(status = contact.status, size = 34.dp)
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

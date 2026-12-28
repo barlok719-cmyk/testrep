@@ -12,7 +12,7 @@ data class SoundSettings(
     val vibrationEnabled: Boolean = true,
     val incomingSoundId: String = "incoming_im",
     /** Short tick when message arrives in the already-open chat. */
-    val activeChatSoundId: String = "jimm_message",
+    val activeChatSoundId: String = "vista_5",
     val typingSoundId: String = "jimm_typing",
     val sentSoundId: String = "icq_msgsent",
     /** Contact came online — default off (spammy). */
@@ -70,6 +70,16 @@ object NoOpSoundPlayer : SoundPlayer {
     override fun playPreview(soundId: String) = Unit
 }
 
+interface SoundPersistence {
+    fun load(): SoundSettings?
+    fun save(settings: SoundSettings)
+}
+
+object NoOpSoundPersistence : SoundPersistence {
+    override fun load(): SoundSettings? = null
+    override fun save(settings: SoundSettings) = Unit
+}
+
 object SoundLocator {
     @Volatile
     var player: SoundPlayer = NoOpSoundPlayer
@@ -77,14 +87,24 @@ object SoundLocator {
     @Volatile
     var settings: SoundSettings = SoundSettings.Default
 
-    fun install(player: SoundPlayer, settings: SoundSettings = SoundSettings.Default) {
+    @Volatile
+    var persistence: SoundPersistence = NoOpSoundPersistence
+
+    fun install(
+        player: SoundPlayer,
+        settings: SoundSettings = SoundSettings.Default,
+        persistence: SoundPersistence = NoOpSoundPersistence,
+    ) {
         this.player = player
-        this.settings = settings
-        player.applyVolume(settings.volume)
+        this.persistence = persistence
+        val loaded = runCatching { persistence.load() }.getOrNull()
+        this.settings = loaded ?: settings
+        player.applyVolume(this.settings.volume)
     }
 
     fun update(settings: SoundSettings) {
         this.settings = settings
         player.applyVolume(settings.volume)
+        runCatching { persistence.save(settings) }
     }
 }

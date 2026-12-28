@@ -10,5 +10,5 @@ import androidx.compose.ui.unit.dp
 expect fun StatusSprite(
     status: IcStatus,
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp,
+    size: Dp = 34.dp,
 )

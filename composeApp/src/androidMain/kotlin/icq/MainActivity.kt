@@ -15,6 +15,7 @@ import icq.chat.PersistentMessageStore
 import icq.log.LogLocator
 import icq.log.info
 import icq.settings.AndroidFileSettingsPersistence
+import icq.settings.AndroidSoundPersistence
 import icq.settings.AndroidSoundPlayer
 import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
@@ -62,7 +63,10 @@ class MainActivity : ComponentActivity() {
             SettingsLocator.install(InMemorySettingsStore())
         }
         try {
-            SoundLocator.install(AndroidSoundPlayer(applicationContext))
+            SoundLocator.install(
+                AndroidSoundPlayer(applicationContext),
+                persistence = AndroidSoundPersistence(applicationContext),
+            )
         } catch (t: Throwable) {
             Log.e("ZombiQ", "SoundPlayer install failed", t)
         }

@@ -40,6 +40,7 @@ import icq.chat.MessageStore
 import icq.contacts.Contact
 import icq.i18n.appStrings
 import icq.net.NetworkSession
+import icq.settings.SoundLocator
 import icq.theme.StatusSprite
 import icq.theme.appSkin
 
@@ -88,6 +89,7 @@ fun ChatScreen(
         if (sent != null) {
             input = ""
             showPicker = false
+            SoundLocator.player.playSent()
             NetworkSession.sendMessage(contact.id, text, sent.clientMsgId)
         }
     }
@@ -199,7 +201,7 @@ fun ChatScreen(
                 },
             )
             TextButton(onClick = { send() }) {
-                Text(s.send, color = skin.accent)
+                Text("➤", color = skin.accent, fontSize = 22.sp)
             }
         }
     }

@@ -377,3 +377,14 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 - Дефолт typing = jimm_typing; в открытом чате = jimm_message (не полный ооу)
 - ActiveChat.contactId; IncomingMessage → playActiveChat vs playIncoming
 - В Jimm файлы: message.mp3 / online.mp3 / typing.mp3 (Notify.java)
+
+### 2026-12-28 — UX backlog (user)
+- [x] В открытом чате входящий = vista_5 (зафиксирован дефолт)
+- [x] Исходящий playSent при отправке
+- [x] Сохранение SoundSettings (SharedPreferences zombiq_sound_settings)
+- [x] Статусы/шестерёнка крупнее
+- [ ] Звук «печатает» — добавить точечно когда найдём клип
+- [ ] Системные уведомления SMS вне приложения
+- [ ] В списке чатов/контактов — индикатор в каком чате новое сообщение (unread badge)
+- [ ] Анимация отправки и входящих в чате
+- [ ] Кнопка отправки вместо текста (частично: ➤)

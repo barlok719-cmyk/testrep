@@ -6,4 +6,4 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-expect fun SettingsGearIcon(modifier: Modifier = Modifier, size: Dp = 22.dp)
+expect fun SettingsGearIcon(modifier: Modifier = Modifier, size: Dp = 32.dp)
