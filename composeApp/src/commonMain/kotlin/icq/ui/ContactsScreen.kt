@@ -13,10 +13,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +51,7 @@ fun ContactsScreen(
 ) {
     val skin = appSkin
     val s = appStrings
+    var confirmExit by remember { mutableStateOf(false) }
     val session = NetworkSession
     val groups = session.groups
     val store = SettingsLocator.settings
@@ -160,10 +165,41 @@ fun ContactsScreen(
             }
             TextButton(onClick = onOpenLog) { Text(s.contactsLog, color = skin.accent) }
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = { NetworkSession.signOut(); onSignOut() }) {
+            TextButton(onClick = { confirmExit = true }) {
                 Text(s.contactsOut, color = skin.danger)
             }
         }
+    }
+
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = {
+                Text(if (s.locale.name == "Ru") "Выйти из профиля?" else "Sign out?")
+            },
+            text = {
+                Text(
+                    if (s.locale.name == "Ru")
+                        "Сессия на этом устройстве будет сброшена."
+                    else
+                        "Session on this device will be cleared.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExit = false
+                    NetworkSession.signOut()
+                    onSignOut()
+                }) {
+                    Text(if (s.locale.name == "Ru") "Да, выйти" else "Yes", color = skin.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) {
+                    Text(if (s.locale.name == "Ru") "Нет" else "No", color = skin.accent)
+                }
+            },
+        )
     }
 }
 
@@ -203,6 +239,7 @@ private fun ContactRow(
 ) {
     val skin = appSkin
     val s = appStrings
+    var confirmExit by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()

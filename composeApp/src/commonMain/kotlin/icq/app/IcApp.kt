@@ -151,7 +151,8 @@ fun IcApp() {
                     Column(modifier = Modifier.weight(1f).fillMaxSize()) {
                         when (screen) {
                             Screen.Splash -> SplashScreen(
-                                onFinished = { navigate(Screen.SignIn, clearStack = true) },
+                                onGoContacts = { navigate(Screen.Contacts, clearStack = true) },
+                                onGoSignIn = { navigate(Screen.SignIn, clearStack = true) },
                             )
                             Screen.SignIn -> SignInScreen(
                                 onContinue = {

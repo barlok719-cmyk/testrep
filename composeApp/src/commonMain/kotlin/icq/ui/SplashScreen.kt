@@ -10,17 +10,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import icq.account.AccountResult
+import icq.account.AccountSession
 import icq.brand.BrandLogoImage
+import icq.net.NetworkSession
+import icq.settings.SettingsLocator
 import kotlinx.coroutines.delay
 
 /**
- * TikTok-style splash: solid dark + logo only (no captions).
+ * TikTok-style splash: logo only.
+ * If a session was saved — restore account + network and go to chats;
+ * otherwise go to sign-in.
  */
 @Composable
-fun SplashScreen(onFinished: () -> Unit) {
+fun SplashScreen(
+    onGoContacts: () -> Unit,
+    onGoSignIn: () -> Unit,
+) {
     LaunchedEffect(Unit) {
-        delay(1600)
-        onFinished()
+        delay(1200)
+        when (val restored = AccountSession.restore()) {
+            is AccountResult.Ok -> {
+                val acc = restored.value.account
+                SettingsLocator.settings.update {
+                    it.copy(displayName = acc.displayName.ifBlank { it.displayName })
+                }
+                // Session resume: no user password stored — synthetic key for Loopback crypto only
+                val sessionKey = "session:${restored.value.token.value}"
+                val ok = NetworkSession.connect(acc.publicUin, sessionKey)
+                if (ok) onGoContacts() else onGoSignIn()
+            }
+            is AccountResult.Err -> onGoSignIn()
+        }
     }
 
     Box(

@@ -29,6 +29,8 @@ import icq.settings.InMemorySettingsStore
 import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
 import icq.settings.SoundLocator
+import icq.account.AccountSession
+import icq.account.AndroidSessionStore
 
 class MainActivity : ComponentActivity() {
 
@@ -74,6 +76,11 @@ class MainActivity : ComponentActivity() {
         } catch (t: Throwable) {
             Log.e("ZombiQ", "SettingsLocator install failed", t)
             SettingsLocator.install(InMemorySettingsStore())
+        }
+        try {
+            AccountSession.installPersistent(AndroidSessionStore(applicationContext))
+        } catch (t: Throwable) {
+            Log.e("ZombiQ", "AccountSession install failed", t)
         }
         try {
             SoundLocator.install(

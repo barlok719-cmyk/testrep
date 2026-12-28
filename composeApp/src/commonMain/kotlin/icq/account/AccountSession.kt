@@ -29,6 +29,12 @@ object AccountSession {
         current = null
     }
 
+    /** Install Mock backed by durable [SessionStore] (Android prefs). */
+    fun installPersistent(sessionStore: SessionStore) {
+        service = MockAccountService(sessionStore)
+        current = null
+    }
+
     suspend fun login(login: String, password: String): AccountResult<UserSession> {
         val result = service.login(login, password)
         if (result is AccountResult.Ok) {

@@ -593,3 +593,9 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 - Профиль: UIN + email под именем
 - `Account.email`; `AccountService.register(email,…)`; login by email/uin
 - Письмо на почту пока нет (Mock); на сервере — тот же UI + verification
+
+### 2026-12-28 — Автологин после перезапуска + confirm logout
+- SessionStore (Android SharedPreferences): token + UIN/email/name, **без пароля**
+- Splash: restore → сеть → Contacts; иначе SignIn
+- Выход: диалог «Выйти из профиля? Да / Нет»
+- Network resume: synthetic `session:<token>` для Loopback crypto (не пароль пользователя)

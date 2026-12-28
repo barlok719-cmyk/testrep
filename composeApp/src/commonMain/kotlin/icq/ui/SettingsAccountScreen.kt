@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
@@ -55,6 +56,7 @@ fun SettingsAccountScreen(
     var newPw2 by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
+    var confirmExit by remember { mutableStateOf(false) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = skin.onBackground,
@@ -208,10 +210,40 @@ fun SettingsAccountScreen(
         err?.let { Text(it, color = skin.danger, modifier = Modifier.padding(horizontal = 16.dp)) }
 
         Spacer(Modifier.height(16.dp))
-        TextButton(onClick = onSignOut, modifier = Modifier.padding(12.dp)) {
+        TextButton(onClick = { confirmExit = true }, modifier = Modifier.padding(12.dp)) {
             Text(if (ru) "Выйти из аккаунта" else "Sign out", color = skin.danger)
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = {
+                Text(if (ru) "Выйти из профиля?" else "Sign out?")
+            },
+            text = {
+                Text(
+                    if (ru)
+                        "Сессия на этом устройстве будет сброшена. Сообщения в чатах останутся."
+                    else
+                        "Session on this device will be cleared. Chat history stays.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExit = false
+                    onSignOut()
+                }) {
+                    Text(if (ru) "Да, выйти" else "Yes, sign out", color = skin.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) {
+                    Text(if (ru) "Нет" else "No", color = skin.accent)
+                }
+            },
+        )
     }
 }
 

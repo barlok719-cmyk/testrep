@@ -9,10 +9,10 @@ import kotlin.random.Random
  * Dev-only account service (ТЗ §17.7).
  * Registration: email + password → system assigns public UIN.
  * Login: UIN or email + password.
- * No real mail server; passwords stored only as demo hashes in memory.
+ * Session persists via [SessionStore] (no passwords).
  */
 class MockAccountService(
-    private val tokenStore: TokenStore = InMemoryTokenStore(),
+    private val sessionStore: SessionStore = InMemorySessionStore(),
 ) : AccountService {
 
     private val log get() = LogLocator.logger
@@ -30,6 +30,13 @@ class MockAccountService(
         seed(email = "demo@zombiq.local", uin = "123456", password = "demo", name = "Demo User")
         seed(email = "alice@test.local", uin = "100001", password = "test", name = "Test Alice")
         seed(email = "bob@test.local", uin = "100002", password = "test", name = "Test Bob")
+        // Re-hydrate last session account into indexes (survives process restart)
+        sessionStore.load()?.account?.let { acc ->
+            if (!byInternal.containsKey(acc.internalId)) {
+                val rec = Record(acc, hashPassword("__session__", acc.internalId))
+                index(rec)
+            }
+        }
     }
 
     private fun seed(email: String, uin: String, password: String, name: String) {
@@ -41,9 +48,7 @@ class MockAccountService(
             createdAtMs = currentTimeMs(),
         )
         val rec = Record(acc, hashPassword(password, acc.internalId))
-        byUin[uin] = rec
-        byEmail[acc.email] = rec
-        byInternal[acc.internalId] = rec
+        index(rec)
     }
 
     private fun hashPassword(password: String, salt: String): String {
@@ -84,6 +89,10 @@ class MockAccountService(
         return byEmail[key.lowercase()]
     }
 
+    private fun persist(session: UserSession) {
+        sessionStore.save(session)
+    }
+
     override suspend fun register(
         email: String,
         password: String,
@@ -112,9 +121,10 @@ class MockAccountService(
         val rec = Record(acc, hashPassword(password, internal))
         index(rec)
         val token = issueToken(acc)
-        tokenStore.save(token)
+        val session = UserSession(acc, token)
+        persist(session)
         log.info("MockAccount", "registered", code = "ACC_REG", detail = "uin=$uin email=$em")
-        return AccountResult.Ok(UserSession(acc, token))
+        return AccountResult.Ok(session)
     }
 
     override suspend fun login(login: String, password: String): AccountResult<UserSession> {
@@ -126,26 +136,30 @@ class MockAccountService(
             return AccountResult.Err("401", "Неверный логин или пароль")
         }
         val token = issueToken(rec.account)
-        tokenStore.save(token)
+        val session = UserSession(rec.account, token)
+        persist(session)
         log.info("MockAccount", "login ok", code = "ACC_LOGIN", detail = rec.account.publicUin)
-        return AccountResult.Ok(UserSession(rec.account, token))
+        return AccountResult.Ok(session)
     }
 
     override suspend fun logout(token: AuthToken?): AccountResult<Unit> {
-        tokenStore.clear()
+        sessionStore.clear()
         return AccountResult.Ok(Unit)
     }
 
     override suspend fun restoreSession(): AccountResult<UserSession> {
-        val token = tokenStore.load()
+        val session = sessionStore.load()
             ?: return AccountResult.Err("401", "Нет сохранённой сессии")
-        if (token.isExpired()) {
-            tokenStore.clear()
+        if (session.token.isExpired()) {
+            sessionStore.clear()
             return AccountResult.Err("401", "Сессия истекла")
         }
-        val rec = byInternal[token.accountInternalId]
-            ?: return AccountResult.Err("401", "Аккаунт не найден")
-        return AccountResult.Ok(UserSession(rec.account, token))
+        // Ensure in-memory indexes know this account
+        if (!byInternal.containsKey(session.account.internalId)) {
+            index(Record(session.account, hashPassword("__session__", session.account.internalId)))
+        }
+        log.info("MockAccount", "restored", code = "ACC_RESTORE", detail = session.account.publicUin)
+        return AccountResult.Ok(session)
     }
 
     override fun listAccounts(): List<Account> = byInternal.values.map { it.account }
@@ -154,26 +168,29 @@ class MockAccountService(
         val rec = byInternal[internalId]
             ?: return AccountResult.Err("404", "Аккаунт не найден")
         val token = issueToken(rec.account)
-        tokenStore.save(token)
-        return AccountResult.Ok(UserSession(rec.account, token))
+        val session = UserSession(rec.account, token)
+        persist(session)
+        return AccountResult.Ok(session)
     }
 
     override suspend fun updateProfile(displayName: String): AccountResult<Account> {
-        val token = tokenStore.load()
+        val session = sessionStore.load()
             ?: return AccountResult.Err("401", "Нет сессии")
-        val rec = byInternal[token.accountInternalId]
+        val rec = byInternal[session.token.accountInternalId]
             ?: return AccountResult.Err("404", "Аккаунт не найден")
         val name = displayName.trim()
         if (name.isEmpty()) return AccountResult.Err("400", "Имя не может быть пустым")
         rec.account = rec.account.copy(displayName = name)
         index(rec)
+        val updated = session.copy(account = rec.account)
+        persist(updated)
         return AccountResult.Ok(rec.account)
     }
 
     override suspend fun changePassword(currentPassword: String, newPassword: String): AccountResult<Unit> {
-        val token = tokenStore.load()
+        val session = sessionStore.load()
             ?: return AccountResult.Err("401", "Нет сессии")
-        val rec = byInternal[token.accountInternalId]
+        val rec = byInternal[session.token.accountInternalId]
             ?: return AccountResult.Err("404", "Аккаунт не найден")
         if (hashPassword(currentPassword, rec.account.internalId) != rec.passwordHash) {
             return AccountResult.Err("401", "Текущий пароль неверен")
