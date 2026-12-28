@@ -57,6 +57,7 @@ class AdsManager(
         if (!c.adsEnabled) return false
         if (!c.adsBannerEnabled) return false
         if (placement == AdPlacement.Chat && !c.adsShowInChats) return false
+        // MainBottom is legacy alias of MainTop
         return true
     }
 

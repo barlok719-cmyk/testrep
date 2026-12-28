@@ -22,7 +22,12 @@ data class AdsConfig(
 }
 
 enum class AdPlacement {
-    /** Bottom of main screens (contacts, settings, pack gallery, …). */
+    /**
+     * Narrow strip under the system status area / app chrome on main screens.
+     * Reserved height only when ads are enabled remotely.
+     */
+    MainTop,
+    /** @deprecated use MainTop — kept for JSON/tests compatibility */
     MainBottom,
     /** Chat screen — requires [AdsConfig.adsShowInChats]. */
     Chat,

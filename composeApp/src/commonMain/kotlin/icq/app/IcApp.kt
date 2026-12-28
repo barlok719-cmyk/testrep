@@ -143,6 +143,10 @@ fun IcApp() {
                 color = skin.background,
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
+                    // Narrow Yandex banner strip under safe area — only if remote ads enabled
+                    if (screen != Screen.Splash) {
+                        AdBanner(manager = ads, placement = AdPlacement.MainTop)
+                    }
                     Column(modifier = Modifier.weight(1f).fillMaxSize()) {
                         when (screen) {
                             Screen.Splash -> SplashScreen(
@@ -219,9 +223,6 @@ fun IcApp() {
                                 },
                             )
                         }
-                    }
-                    if (screen != Screen.Splash) {
-                        AdBanner(manager = ads, placement = AdPlacement.MainBottom)
                     }
                 }
             }

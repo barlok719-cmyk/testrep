@@ -1,24 +1,26 @@
-# Реклама ZombiQ (подготовка к Яндекс Mobile Ads)
+# Реклама ZombiQ (Яндекс Mobile Ads)
+
+## Идея UI
+
+- Узкий баннер **сверху**, сразу под safe-area / полоской приложения.
+- Высота резерва **50 dp** (минимум sticky) — контент **не перекрывается**.
+- При ads_enabled false слот **не рисуется** и **не занимает место**.
+- Включается **удалённым JSON** (сервер/CDN), без пересборки APK.
 
 ## Статус
 
-Архитектура и удалённый флаг готовы. **Yandex Mobile Ads SDK не подключён.**
+| Часть | Состояние |
+|-------|-----------|
+| AdsConfig / remote flag | Готово |
+| AdBanner сверху + резерв 50dp | Готово |
+| YandexAdsProvider | Заготовка (SDK не подключён) |
+| Yandex Mobile Ads SDK | Не в зависимостях — нужен API key |
 
-При `ads_enabled: false` UI не резервирует место под баннер.
+## Пакет icq.ads
 
-## Пакет `icq.ads`
+AdsConfig, AdsConfigProvider, AdsManager, AdsProvider (NoOp + Yandex stub), AdBanner.
 
-| Тип | Роль |
-|-----|------|
-| `AdsConfig` | Модель JSON |
-| `AdsConfigJson` | Парсинг |
-| `AdsConfigProvider` | Источник (`Static`, `Lambda`) |
-| `AdsConfigStore` | Кэш последней валидной конфигурации |
-| `AdsManager` | Показ баннера + TTL 15 мин |
-| `AdsProvider` | `NoOp`, заготовка `YandexAdsProvider` |
-| `AdBanner` | Compose: пусто, если реклама выкл. |
-
-## Формат
+## Формат сервера
 
 ```json
 {
@@ -29,17 +31,8 @@
 }
 ```
 
-Образец: `assets/config/ads.json`.
-
-## Включение без APK
-
-1. JSON на CDN.
-2. `LambdaAdsConfigProvider { httpGet(url) }`.
-3. `AdsManager.refreshIfNeeded()` (TTL 15 мин).
-4. Позже — реальный `YandexAdsProvider` + `ads_enabled: true`.
-
-Битый/отсутствующий конфиг → реклама выкл.
+Образец: assets/config/ads.json
 
 ## Яндекс SDK (позже)
 
-Только `androidMain`, ID в secrets, не в git. См. JOURNAL.
+Только androidMain: Mobile Ads dependency, unit-id в secrets, BannerAdView вместо placeholder.
