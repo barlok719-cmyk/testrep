@@ -485,3 +485,103 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 - [ ] Звук «печатает» точечно
 - [ ] Анимации сообщений
 
+
+---
+
+## Аудит готовности (2026-12-28) — «только подключить сервер»
+
+Цель: понять, что уже готово как каркас, что блокирует RuStore, что нужно до сервера.
+
+### A. Архитектура клиента (ТЗ 0.2.0) — в основном ГОТОВО
+
+| Область | Статус | Комментарий |
+|---------|--------|-------------|
+| Единый `ChatProtocol` + `ProtocolFactory` | ✅ | Mock / Loopback / Real не смешаны |
+| `RealChatProtocol` | ⚠️ stub | Возвращает `REAL_NOT_IMPLEMENTED` — **сюда воткнётся сервер** |
+| Wire JSON v1 | ✅ | Loopback на JSON, не pipe |
+| Статусы сообщений + clientMsgId | ✅ | Queued→…→Delivered/Failed |
+| Очередь исходящих + retry | ✅ | |
+| `NetworkSession.signOut` cleanup | ✅ | |
+| Crypto per-connection (demo) | ⚠️ | Не E2EE; iOS XOR — долг |
+| `RosterRepository` | ✅ | |
+| `AccountService` + Mock | ✅ | internalId ≠ public UIN; тот же контракт для Real |
+| Токены без пароля в storage | ⚠️ | Mock/in-memory; нужен EncryptedSharedPreferences |
+| UI / навигация / back stack | ✅ | |
+| Звуки, иконки, статусы, лого | ✅ | |
+| Портрет only | ✅ | |
+| Реклама: слот + remote flag | ✅ | SDK Яндекса нет — не блокер сервера |
+| Локальные уведомления | ✅ | Пока процесс жив |
+| Persistent settings + sound prefs | ✅ | |
+
+**Вывод по клиенту:** каркас под сервер есть. Подключение сервера = реализация `ChatProtocol` (Real) + при необходимости `AccountService` (Real), без переписывания UI.
+
+### B. Что именно «подключить сервер» значит в коде
+
+1. **Хост/порт/TLS** → в `RealChatProtocol` (сейчас stub).
+2. **Логин/пароль или token** → `login` / события `AuthOk`/`AuthFail`.
+3. **Сообщения** → `sendText` + события `IncomingMessage` / `DeliveryAck`.
+4. **Ростер/presence** → события `RosterSnapshot` / `Presence` (контракт уже есть).
+5. **Аккаунты** → `RealAccountService` implements `AccountService` (регистрация/restore).
+6. Режим по умолчанию: `NetworkMode.Real` вместо Mock/Loopback в фабрике/настройках.
+
+Без работающего backend пункты 1–5 остаются заглушками — **приложение как demo на Mock уже собирается и работает**.
+
+### C. RuStore / магазин — НЕ готово «под ключ»
+
+| Требование магазина | Статус | Нужно |
+|---------------------|--------|-------|
+| APK/AAB собирается | ✅ CI | Release-подпись (не только debug keystore) |
+| applicationId / version | ✅ `icq.classic.remake` 0.1.9 (10) | Поднимать versionCode при каждой заливке |
+| Иконка 512 + скриншоты | ⚠️ иконка есть | Скриншоты, описание, категория — вручную в Console |
+| Политика конфиденциальности | ❌ | URL страницы (обязательно при сборе данных/аккаунтах) |
+| RuStore Push SDK | ❌ | **Критично для модерации мессенджера** |
+| Project ID Push + test send | ❌ | Console + сервер/скрипт |
+| Без Google-only push | ⚠️ | Local notif ≠ store push |
+| Яндекс Ads в проде | ❌ | Не обязателен для первой модерации |
+| Платежи RuStore | — | Не нужны, если нет IAP |
+
+**Блокер модерации (по вашей информации):** Push. Локальные уведомления уже есть, но **RuStore Push SDK + доставка при убитом процессе — нет**.
+
+### D. Минимальный чеклист «готовы заливать в RuStore после Push»
+
+- [ ] Release keystore (не debug) и тот же fingerprint в Console
+- [ ] `versionCode` / `versionName` для релиза
+- [ ] RuStore Push SDK init + сохранение token
+- [ ] Способ отправить test push (Console API или backend)
+- [ ] POST_NOTIFICATIONS уже есть + runtime request
+- [ ] Privacy policy URL
+- [ ] Скриншоты 3–5 шт., краткое/полное описание
+- [ ] Не обещать в описании функции, которых нет (реальный ICQ-сервер, пока Mock)
+
+### E. Чеклист «готовы только подключить сервер» (продукт)
+
+Уже можно:
+- UI, чаты, контакты, звуки, настройки, аккаунт-контракт, wire, статусы сообщений
+
+Нужно с сервером (или сразу перед ним):
+- [ ] Реализация `RealChatProtocol` под ваш протокол (HTTP/WebSocket/OSCAR/…)
+- [ ] `RealAccountService` или login через тот же ChatProtocol
+- [ ] Secure TokenStore
+- [ ] Переключение `NetworkMode.Real` + адрес сервера (build config / remote config)
+- [ ] (Опционально) RuStore Push: сервер шлёт push при Incoming, если клиент offline
+
+### F. Оценка «всё ли есть»
+
+| Вопрос | Ответ |
+|--------|-------|
+| Каркас клиента под сервер без переписывания UI? | **Да** |
+| Можно ли сегодня ходить на боевой сервер? | **Нет** — Real = stub |
+| Можно ли сегодня пройти RuStore как мессенджер с push? | **Нет** — нет RuStore Push SDK |
+| Можно ли крутить демо на Mock и собирать APK? | **Да** |
+| Яндекс мешает? | **Нет** — слот выключен, SDK не обязателен для первой модерации |
+
+**Итог:** для сценария «подключили сервер — заработало» клиентская **заготовка правильная**.  
+Для сценария «сдали в RuStore» не хватает в первую очередь **Push + store listing (policy, скрины, release-подпись)**, не архитектуры чата.
+
+### G. Следующий практический шаг (рекомендация)
+
+1. **Сейчас:** RuStore Push SDK (каркас + token в логах), privacy URL-заготовка, release signing.  
+2. **Параллельно:** спецификация API сервера (login, send, events) под `ChatProtocol`.  
+3. **Потом:** `RealChatProtocol` + backend.  
+4. **Яндекс:** после package в магазине / unit id.
+
