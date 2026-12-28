@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import icq.chat.ActiveChat
 import icq.chat.ChatLocator
+import icq.notify.MessageNotifierLocator
 import icq.settings.SoundLocator
 import icq.contacts.Contact
 import icq.contacts.ContactGroup
@@ -111,12 +112,21 @@ object NetworkSession {
             }
             is ProtocolEvent.IncomingMessage -> {
                 ChatLocator.messages.appendIncoming(event.contactId, event.text)
-            
+
                 val openId = ActiveChat.contactId
                 if (openId != null && openId == event.contactId) {
                     SoundLocator.player.playActiveChat()
                 } else {
                     SoundLocator.player.playIncoming()
+                    val name = groups.flatMap { it.contacts }
+                        .find { it.id == event.contactId }
+                        ?.displayName
+                        ?: event.contactId
+                    MessageNotifierLocator.notifier.notifyIncoming(
+                        contactId = event.contactId,
+                        contactName = name,
+                        text = event.text,
+                    )
                 }
             }
             is ProtocolEvent.DeliveryAck -> {
