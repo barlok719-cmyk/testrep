@@ -26,6 +26,17 @@ class InMemoryMessageStore : MessageStore {
     fun exportAll(): Map<String, List<ChatMessage>> =
         threads.mapValues { (_, list) -> list.toList() }
 
+    override fun clearThread(contactId: String) {
+        val list = threads[contactId] ?: return
+        list.clear()
+        log.info("MessageStore.clearThread", "cleared", code = "CHAT_CLEAR", detail = contactId)
+    }
+
+    override fun deleteThread(contactId: String) {
+        threads.remove(contactId)
+        log.info("MessageStore.deleteThread", "deleted", code = "CHAT_DEL", detail = contactId)
+    }
+
     fun replaceThread(contactId: String, messages: List<ChatMessage>) {
         val list = thread(contactId)
         list.clear()

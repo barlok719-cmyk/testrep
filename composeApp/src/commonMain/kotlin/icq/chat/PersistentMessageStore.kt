@@ -48,6 +48,19 @@ class PersistentMessageStore(
         return msg
     }
 
+    override fun clearThread(contactId: String) {
+        ensureLoaded()
+        memory.clearThread(contactId)
+        scheduleSave()
+    }
+
+    override fun deleteThread(contactId: String) {
+        ensureLoaded()
+        memory.deleteThread(contactId)
+        scheduleSave()
+    }
+
+
     override fun ensureSeed(contactId: String, seed: List<ChatMessage>) {
         ensureLoaded()
         memory.ensureSeed(contactId, seed)

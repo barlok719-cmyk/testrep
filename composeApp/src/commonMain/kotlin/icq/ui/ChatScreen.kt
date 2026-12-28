@@ -15,6 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +35,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.contacts.ContactTrust
+import icq.contacts.RosterLocator
 import icq.chat.ActiveChat
 import icq.chat.ChatLocator
 import icq.chat.ChatMessage
@@ -58,17 +63,25 @@ fun ChatScreen(
     val s = appStrings
     var input by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
+    var showChatMenu by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmBlock by remember { mutableStateOf(false) }
+    val liveContact = RosterLocator.repository.contactById(contact.id) ?: contact
 
     LaunchedEffect(contact.id) {
-        store.ensureSeed(
-            contact.id,
-            listOf(
-                ChatMessage(1, true, "hey, you there?", contact.id),
-                ChatMessage(2, false, "yeah, testing ZombiQ :-)", contact.id),
-                ChatMessage(3, true, "looks like old ICQ *ROFL*", contact.id),
-                ChatMessage(4, false, "Contacts + smileys *OK*", contact.id),
-            ),
-        )
+        // Demo seed only for built-in FakeRoster contacts (numeric ids)
+        if (contact.id.all { it.isDigit() }) {
+            store.ensureSeed(
+                contact.id,
+                listOf(
+                    ChatMessage(1, true, "hey, you there?", contact.id),
+                    ChatMessage(2, false, "yeah, testing ZombiQ :-)", contact.id),
+                    ChatMessage(3, true, "looks like old ICQ *ROFL*", contact.id),
+                    ChatMessage(4, false, "Contacts + smileys *OK*", contact.id),
+                ),
+            )
+        }
     }
 
     val messages = ChatLocator.observable(contact.id)
@@ -109,12 +122,87 @@ fun ChatScreen(
             TextButton(onClick = onBack) {
                 Text("←", color = skin.accent, fontSize = 18.sp)
             }
-            StatusSprite(status = contact.status, size = 24.dp)
+            StatusSprite(status = liveContact.status, size = 24.dp)
             Text(
-                text = "  ${contact.displayName}",
+                text = "  ${liveContact.displayName}",
                 color = skin.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { showChatMenu = true }) {
+                Text("⋮", color = skin.accent, fontSize = 20.sp)
+            }
+            DropdownMenu(
+                expanded = showChatMenu,
+                onDismissRequest = { showChatMenu = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text(if (s.locale.name == "Ru") "Очистить чат" else "Clear chat") },
+                    onClick = { showChatMenu = false; confirmClear = true },
+                )
+                DropdownMenuItem(
+                    text = { Text(if (s.locale.name == "Ru") "Удалить чат" else "Delete chat") },
+                    onClick = { showChatMenu = false; confirmDelete = true },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (liveContact.trust == ContactTrust.Blocked) {
+                                if (s.locale.name == "Ru") "Разблокировать" else "Unblock"
+                            } else {
+                                if (s.locale.name == "Ru") "Заблокировать" else "Block"
+                            },
+                            color = skin.danger,
+                        )
+                    },
+                    onClick = { showChatMenu = false; confirmBlock = true },
+                )
+            }
+        }
+
+        if (liveContact.trust == ContactTrust.PendingIncoming) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(skin.surface)
+                    .padding(10.dp),
+            ) {
+                Text(
+                    if (s.locale.name == "Ru")
+                        "Этот пользователь пишет вам впервые. Продолжить общение?"
+                    else
+                        "This user is messaging you for the first time. Continue?",
+                    color = skin.onBackground,
+                    fontSize = 13.sp,
+                )
+                Row {
+                    TextButton(onClick = {
+                        RosterLocator.repository.setTrust(liveContact.id, ContactTrust.Accepted)
+                        RosterLocator.repository.setUnread(liveContact.id, 0)
+                        NetworkSession.applyRoster(RosterLocator.repository.groups())
+                    }) {
+                        Text(if (s.locale.name == "Ru") "Продолжить" else "Continue", color = skin.accent)
+                    }
+                    TextButton(onClick = {
+                        RosterLocator.repository.setTrust(liveContact.id, ContactTrust.Blocked)
+                        NetworkSession.applyRoster(RosterLocator.repository.groups())
+                        onBack()
+                    }) {
+                        Text(if (s.locale.name == "Ru") "В ЧС" else "Block", color = skin.danger)
+                    }
+                }
+            }
+        }
+        if (liveContact.trust == ContactTrust.PendingOutgoing) {
+            Text(
+                if (s.locale.name == "Ru")
+                    "Ожидаем разрешения собеседника. Пока можно отправить только первое сообщение."
+                else
+                    "Waiting for accept. Only the first message is allowed for now.",
+                color = skin.muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(8.dp),
             )
         }
 
@@ -204,6 +292,86 @@ fun ChatScreen(
                 Text("➤", color = skin.accent, fontSize = 22.sp)
             }
         }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(if (s.locale.name == "Ru") "Очистить чат?" else "Clear chat?") },
+            text = { Text(if (s.locale.name == "Ru") "История сообщений будет удалена." else "History will be deleted.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.clearThread(contact.id)
+                    confirmClear = false
+                }) { Text(if (s.locale.name == "Ru") "Очистить" else "Clear", color = skin.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(if (s.locale.name == "Ru") "Нет" else "No", color = skin.accent)
+                }
+            },
+        )
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(if (s.locale.name == "Ru") "Удалить чат?" else "Delete chat?") },
+            text = { Text(if (s.locale.name == "Ru") "Контакт и история будут удалены." else "Contact and history will be removed.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.deleteThread(contact.id)
+                    RosterLocator.repository.removeContact(contact.id)
+                    NetworkSession.applyRoster(RosterLocator.repository.groups())
+                    confirmDelete = false
+                    onBack()
+                }) { Text(if (s.locale.name == "Ru") "Удалить" else "Delete", color = skin.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(if (s.locale.name == "Ru") "Нет" else "No", color = skin.accent)
+                }
+            },
+        )
+    }
+    if (confirmBlock) {
+        val blocked = liveContact.trust == ContactTrust.Blocked
+        AlertDialog(
+            onDismissRequest = { confirmBlock = false },
+            title = {
+                Text(
+                    if (blocked) {
+                        if (s.locale.name == "Ru") "Разблокировать?" else "Unblock?"
+                    } else {
+                        if (s.locale.name == "Ru") "Заблокировать?" else "Block?"
+                    },
+                )
+            },
+            text = {
+                Text(
+                    if (blocked) {
+                        if (s.locale.name == "Ru") "Можно снова писать." else "You can message again."
+                    } else {
+                        if (s.locale.name == "Ru") "Сообщения от этого UIN не принимаются." else "Messages from this UIN are ignored."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    RosterLocator.repository.setTrust(
+                        contact.id,
+                        if (blocked) ContactTrust.Accepted else ContactTrust.Blocked,
+                    )
+                    NetworkSession.applyRoster(RosterLocator.repository.groups())
+                    confirmBlock = false
+                    if (!blocked) onBack()
+                }) { Text(if (s.locale.name == "Ru") "Да" else "Yes", color = skin.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmBlock = false }) {
+                    Text(if (s.locale.name == "Ru") "Нет" else "No", color = skin.accent)
+                }
+            },
+        )
     }
 }
 

@@ -8,6 +8,7 @@ import icq.chat.ChatLocator
 import icq.notify.MessageNotifierLocator
 import icq.settings.SoundLocator
 import icq.contacts.Contact
+import icq.contacts.ContactTrust
 import icq.contacts.ContactGroup
 import icq.contacts.RosterLocator
 import icq.log.LogLocator
@@ -111,19 +112,49 @@ object NetworkSession {
                 }
             }
             is ProtocolEvent.IncomingMessage -> {
-                ChatLocator.messages.appendIncoming(event.contactId, event.text)
+                // Unknown sender → create pending contact (first message)
+                var contact = RosterLocator.repository.contactById(event.contactId)
+                    ?: RosterLocator.repository.contactByUin(event.contactId)
+                if (contact == null) {
+                    contact = RosterLocator.repository.addContact(
+                        uin = event.contactId,
+                        displayName = "UIN ${event.contactId}",
+                        groupId = "general",
+                        trust = ContactTrust.PendingIncoming,
+                        status = icq.theme.IcStatus.Available,
+                    )
+                    groups = RosterLocator.repository.groups()
+                }
+                if (contact.trust == ContactTrust.Blocked) {
+                    log.warn("NetworkSession", "drop msg from blocked", code = "NET_BLOCK", detail = contact.id)
+                    return
+                }
+                // If already accepted outbound wait → promote to accepted on their reply
+                if (contact.trust == ContactTrust.PendingOutgoing) {
+                    RosterLocator.repository.setTrust(contact.id, ContactTrust.Accepted)
+                    groups = RosterLocator.repository.groups()
+                }
+                ChatLocator.messages.appendIncoming(contact.id, event.text)
+                if (contact.trust == ContactTrust.PendingIncoming ||
+                    RosterLocator.repository.contactById(contact.id)?.trust == ContactTrust.PendingIncoming
+                ) {
+                    // keep pending; unread bump
+                    val c = RosterLocator.repository.contactById(contact.id)
+                    if (c != null) {
+                        RosterLocator.repository.setUnread(c.id, c.unread + 1)
+                        groups = RosterLocator.repository.groups()
+                    }
+                }
 
                 val openId = ActiveChat.contactId
-                if (openId != null && openId == event.contactId) {
+                if (openId != null && openId == contact.id) {
                     SoundLocator.player.playActiveChat()
                 } else {
                     SoundLocator.player.playIncoming()
-                    val name = groups.flatMap { it.contacts }
-                        .find { it.id == event.contactId }
-                        ?.displayName
-                        ?: event.contactId
+                    val name = RosterLocator.repository.contactById(contact.id)?.displayName
+                        ?: contact.displayName
                     MessageNotifierLocator.notifier.notifyIncoming(
-                        contactId = event.contactId,
+                        contactId = contact.id,
                         contactName = name,
                         text = event.text,
                     )
@@ -231,6 +262,51 @@ object NetworkSession {
     }
 
     fun sendMessage(contactId: String, text: String, clientMsgId: String? = null) {
+        val contact = RosterLocator.repository.contactById(contactId)
+        when (contact?.trust) {
+            ContactTrust.Blocked -> {
+                lastError = "Контакт в чёрном списке"
+                if (!clientMsgId.isNullOrEmpty()) {
+                    ChatLocator.messages.updateStatus(
+                        contactId = contactId,
+                        clientMsgId = clientMsgId,
+                        status = icq.chat.MessageStatus.Failed,
+                    )
+                }
+                log.warn("NetworkSession.send", "blocked", code = "NET_BLOCK", detail = contactId)
+                return
+            }
+            ContactTrust.PendingOutgoing -> {
+                // Only the first outbound is allowed until peer accepts
+                val priorOut = ChatLocator.messages.messages(contactId)
+                    .count { !it.incoming }
+                if (priorOut > 1) {
+                    lastError = "Ожидаем, пока собеседник разрешит переписку"
+                    if (!clientMsgId.isNullOrEmpty()) {
+                        ChatLocator.messages.updateStatus(
+                            contactId = contactId,
+                            clientMsgId = clientMsgId,
+                            status = icq.chat.MessageStatus.Failed,
+                        )
+                    }
+                    log.warn("NetworkSession.send", "await accept", code = "NET_WAIT", detail = contactId)
+                    return
+                }
+            }
+            ContactTrust.PendingIncoming -> {
+                // We can reply after accepting in UI; until then block outgoing
+                lastError = "Сначала нажмите «Продолжить общение»"
+                if (!clientMsgId.isNullOrEmpty()) {
+                    ChatLocator.messages.updateStatus(
+                        contactId = contactId,
+                        clientMsgId = clientMsgId,
+                        status = icq.chat.MessageStatus.Failed,
+                    )
+                }
+                return
+            }
+            else -> Unit
+        }
         if (state != ConnectionState.Connected && state != ConnectionState.Authenticated) {
             log.warn(
                 where = "NetworkSession.send",

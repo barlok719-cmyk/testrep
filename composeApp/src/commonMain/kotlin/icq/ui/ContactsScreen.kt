@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.contacts.Contact
 import icq.contacts.ContactGroup
+import icq.contacts.ContactTrust
 import icq.i18n.appStrings
 import icq.net.ConnectionState
 import icq.net.NetworkSession
@@ -52,6 +53,8 @@ fun ContactsScreen(
     val skin = appSkin
     val s = appStrings
     var confirmExit by remember { mutableStateOf(false) }
+    var showAdd by remember { mutableStateOf(false) }
+    var showBlacklist by remember { mutableStateOf(false) }
     val session = NetworkSession
     val groups = session.groups
     val store = SettingsLocator.settings
@@ -159,6 +162,12 @@ fun ContactsScreen(
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TextButton(onClick = { showAdd = true }) {
+                Text("+", color = skin.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = { showBlacklist = true }) {
+                Text(if (s.locale.name == "Ru") "ЧС" else "BL", color = skin.danger, fontSize = 12.sp)
+            }
             TextButton(onClick = onOpenSettings) { SettingsGearIcon(size = 32.dp) }
             TextButton(onClick = onOpenProfile) {
                 Text(if (s.locale.name == "Ru") "Профиль" else "Profile", color = skin.accent)
@@ -201,10 +210,18 @@ fun ContactsScreen(
             },
         )
     }
+
+    if (showAdd) {
+        AddContactDialog(onDismiss = { showAdd = false }, onAdded = { })
+    }
+    if (showBlacklist) {
+        BlacklistDialog(onDismiss = { showBlacklist = false })
+    }
 }
 
 @Composable
 private fun GroupHeader(
+
     group: ContactGroup,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -240,6 +257,8 @@ private fun ContactRow(
     val skin = appSkin
     val s = appStrings
     var confirmExit by remember { mutableStateOf(false) }
+    var showAdd by remember { mutableStateOf(false) }
+    var showBlacklist by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -271,10 +290,16 @@ private fun ContactRow(
                     )
                 }
             }
-            val sub = contact.statusText.ifBlank { s.statusLabel(contact.status) }
+            val trustHint = when (contact.trust) {
+                ContactTrust.PendingIncoming -> if (s.locale.name == "Ru") " · новый" else " · new"
+                ContactTrust.PendingOutgoing -> if (s.locale.name == "Ru") " · ждём" else " · waiting"
+                ContactTrust.Blocked -> if (s.locale.name == "Ru") " · блок" else " · block"
+                else -> ""
+            }
+            val sub = (contact.statusText.ifBlank { s.statusLabel(contact.status) }) + trustHint
             Text(
                 text = sub,
-                color = skin.muted,
+                color = if (contact.trust == ContactTrust.Blocked) skin.danger else skin.muted,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

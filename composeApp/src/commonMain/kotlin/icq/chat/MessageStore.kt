@@ -6,7 +6,6 @@ interface MessageStore {
     fun appendIncoming(contactId: String, text: String): ChatMessage?
     fun ensureSeed(contactId: String, seed: List<ChatMessage>)
 
-    /** Update status / server id of an existing message by local id or clientMsgId. */
     fun updateStatus(
         contactId: String,
         localId: Long? = null,
@@ -15,13 +14,15 @@ interface MessageStore {
         serverMsgId: String? = null,
     ): Boolean = false
 
-    /**
-     * Outgoing messages that still need network work:
-     * Queued (waiting), Sending (in flight / interrupted), Failed (retryable).
-     * Same clientMsgId must be reused on retry — no duplicates.
-     */
     fun pendingOutgoing(): List<ChatMessage> = emptyList()
 
-    /** Find a single message by clientMsgId across threads. */
     fun findByClientMsgId(clientMsgId: String): ChatMessage? = null
+
+    /** Clear history for contact. */
+    fun clearThread(contactId: String) {}
+
+    /** Remove thread entirely. */
+    fun deleteThread(contactId: String) {
+        clearThread(contactId)
+    }
 }
