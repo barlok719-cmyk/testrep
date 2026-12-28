@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import icq.account.AccountSession
 import icq.i18n.AppLocale
 import icq.i18n.appStrings
 import icq.packs.PackAnimatedSmile
@@ -99,6 +100,19 @@ fun ProfileScreen(onBack: () -> Unit) {
                         fontWeight = FontWeight.Medium,
                         fontSize = 18.sp,
                     )
+                    val uin = AccountSession.publicUin
+                    if (!uin.isNullOrBlank()) {
+                        Text(
+                            "UIN $uin",
+                            color = skin.accent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    val em = AccountSession.email
+                    if (!em.isNullOrBlank()) {
+                        Text(em, color = skin.muted, fontSize = 12.sp)
+                    }
                     Text(s.statusLabel(live.status), color = skin.muted, fontSize = 13.sp)
                     if (live.statusText.isNotBlank()) {
                         SmileyInlineText(

@@ -585,3 +585,11 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 3. **Потом:** `RealChatProtocol` + backend.  
 4. **Яндекс:** после package в магазине / unit id.
 
+
+### 2026-12-28 — Регистрация / вход / аккаунт (как в нормальных приложениях)
+- Регистрация: email + пароль + имя → Mock выдаёт public UIN
+- Вход: email **или** UIN + пароль
+- Настройки → Аккаунт: UIN (read-only), email, смена имени, смена пароля, выход
+- Профиль: UIN + email под именем
+- `Account.email`; `AccountService.register(email,…)`; login by email/uin
+- Письмо на почту пока нет (Mock); на сервере — тот же UI + verification

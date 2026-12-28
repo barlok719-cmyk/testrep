@@ -2,32 +2,37 @@ package icq.account
 
 /**
  * Unified account contract (ТЗ §17).
- * UI and network must depend on this interface, not on Mock/Real details.
- *
- * Real backend can implement the same methods (REST later) without rewriting SignIn UI.
+ * UI depends on this interface — Real backend implements the same methods later.
  */
 interface AccountService {
-    /** Register a new account. Password is not persisted in plaintext by Mock. */
+    /**
+     * Register with email + password. Server/Mock assigns [Account.publicUin].
+     * Email verification can be added later without changing the UI shape.
+     */
     suspend fun register(
-        publicUin: String,
+        email: String,
         password: String,
         displayName: String = "",
     ): AccountResult<UserSession>
 
-    /** Authorize existing account; returns session with token. */
-    suspend fun login(publicUin: String, password: String): AccountResult<UserSession>
+    /**
+     * Login by public UIN **or** email + password.
+     */
+    suspend fun login(login: String, password: String): AccountResult<UserSession>
 
-    /** Invalidate token / local session. Does not wipe message history. */
     suspend fun logout(token: AuthToken?): AccountResult<Unit>
 
-    /** Restore session after process restart if a valid token was stored. */
     suspend fun restoreSession(): AccountResult<UserSession>
 
-    /** All accounts known locally (multi-account prep). */
     fun listAccounts(): List<Account>
 
-    /** Switch active account without full re-register (multi-account prep). */
     suspend fun switchAccount(internalId: String): AccountResult<UserSession>
+
+    /** Update display name for the active account. */
+    suspend fun updateProfile(displayName: String): AccountResult<Account>
+
+    /** Change password (requires current password). */
+    suspend fun changePassword(currentPassword: String, newPassword: String): AccountResult<Unit>
 }
 
 /**
@@ -47,6 +52,6 @@ class InMemoryTokenStore : TokenStore {
         this.token = token
     }
     override fun clear() {
-        token = null
+        this.token = null
     }
 }

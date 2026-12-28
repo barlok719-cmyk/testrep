@@ -44,6 +44,7 @@ import icq.ui.SettingsAccountScreen
 import icq.ui.SettingsAppearanceScreen
 import icq.ui.SettingsHubScreen
 import icq.ui.SettingsSoundScreen
+import icq.ui.RegisterScreen
 import icq.ui.SignInScreen
 import icq.ui.SplashScreen
 import kotlinx.coroutines.launch
@@ -104,7 +105,7 @@ fun IcApp() {
     }
 
     // System back: one level up, not always Contacts
-    AppBackHandler(enabled = screen != Screen.Splash && screen != Screen.SignIn) {
+    AppBackHandler(enabled = screen != Screen.Splash && screen != Screen.SignIn && screen != Screen.Register) {
         goBack()
     }
 
@@ -154,12 +155,17 @@ fun IcApp() {
                             )
                             Screen.SignIn -> SignInScreen(
                                 onContinue = {
-                                    // Logged in: fresh root at Contacts
                                     navigate(Screen.Contacts, clearStack = true)
                                 },
-                                // Same pack *selection* as in Appearance (list → open pack)
+                                onOpenRegister = { navigate(Screen.Register) },
                                 onOpenAtlas = { navigate(Screen.Profile) },
                                 onOpenPack = { navigate(Screen.SettingsAppearance) },
+                            )
+                            Screen.Register -> RegisterScreen(
+                                onRegistered = {
+                                    navigate(Screen.Contacts, clearStack = true)
+                                },
+                                onBackToLogin = { navigate(Screen.SignIn, clearStack = true) },
                             )
                             Screen.Contacts -> ContactsScreen(
                                 onOpenChat = { c ->

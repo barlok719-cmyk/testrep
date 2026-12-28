@@ -1,21 +1,20 @@
 package icq.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,159 +26,141 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import icq.i18n.AppLocale
-import icq.i18n.appStrings
 import icq.account.AccountResult
-import icq.brand.BrandLogoImage
-import androidx.compose.foundation.layout.size
 import icq.account.AccountSession
+import icq.brand.BrandLogoImage
+import icq.i18n.appStrings
 import icq.net.NetworkSession
-import icq.settings.InMemorySettingsStore
-import icq.settings.PersistentSettingsStore
 import icq.settings.SettingsLocator
-import icq.theme.IcStatus
-import icq.theme.StatusSprite
 import icq.theme.appSkin
 import kotlinx.coroutines.launch
 
 @Composable
 fun SignInScreen(
     onContinue: () -> Unit,
-    onOpenAtlas: () -> Unit,
+    onOpenRegister: () -> Unit = {},
+    onOpenAtlas: () -> Unit = {},
     onOpenPack: () -> Unit = {},
 ) {
     val skin = appSkin
     val s = appStrings
-    val store = SettingsLocator.settings
-    val live = when (store) {
-        is PersistentSettingsStore -> store.current
-        is InMemorySettingsStore -> store.current
-        else -> store.get()
-    }
+    val ru = s.locale.name == "Ru"
+    val scope = rememberCoroutineScope()
 
-    var uin by remember { mutableStateOf("123456") }
+    var login by remember { mutableStateOf("demo@zombiq.local") }
     var password by remember { mutableStateOf("demo") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
 
-    Box(
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = skin.onBackground,
+        unfocusedTextColor = skin.onBackground,
+        focusedBorderColor = skin.accent,
+        unfocusedBorderColor = skin.muted.copy(alpha = 0.4f),
+        focusedLabelColor = skin.accent,
+        unfocusedLabelColor = skin.muted,
+        cursorColor = skin.accent,
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(skin.background),
+            .background(skin.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BrandLogoImage(modifier = Modifier.size(88.dp))
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("ZombiQ", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = skin.accent)
-            Text(s.appTagline, fontSize = 14.sp, color = skin.muted)
-            Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(24.dp))
+        BrandLogoImage(modifier = Modifier.size(96.dp))
+        Spacer(Modifier.height(12.dp))
+        Text("ZombiQ", color = skin.onBackground, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(
+            if (ru) "Вход в аккаунт" else "Sign in",
+            color = skin.muted,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(bottom = 20.dp),
+        )
 
-            // Language toggle on main screen
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(AppLocale.Ru to "RU", AppLocale.En to "EN").forEach { (loc, label) ->
-                    val sel = live.locale == loc
-                    Text(
-                        text = label,
-                        color = if (sel) skin.onBackground else skin.muted,
-                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 14.sp,
-                        modifier = Modifier
-                            .background(
-                                if (sel) skin.header else skin.surface,
-                                RoundedCornerShape(6.dp),
-                            )
-                            .border(
-                                if (sel) 2.dp else 1.dp,
-                                if (sel) skin.accent else skin.muted.copy(alpha = 0.3f),
-                                RoundedCornerShape(6.dp),
-                            )
-                            .clickable { store.update { it.copy(locale = loc) } }
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                    )
-                }
-            }
+        OutlinedTextField(
+            value = login,
+            onValueChange = { login = it; error = null },
+            label = { Text(if (ru) "Email или UIN" else "Email or UIN") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            colors = fieldColors,
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it; error = null },
+            label = { Text(if (ru) "Пароль" else "Password") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+            colors = fieldColors,
+        )
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatusSprite(IcStatus.Available, size = 32.dp)
-                StatusSprite(IcStatus.Away, size = 32.dp)
-                StatusSprite(IcStatus.Busy, size = 32.dp)
-                StatusSprite(IcStatus.Sick, size = 32.dp)
-                StatusSprite(IcStatus.Offline, size = 32.dp)
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-            OutlinedTextField(
-                value = uin,
-                onValueChange = { uin = it },
-                label = { Text(s.uinLabel) },
-                singleLine = true,
-                enabled = !busy,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text(s.passwordLabel) },
-                singleLine = true,
-                enabled = !busy,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (error != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = error!!, color = skin.danger, fontSize = 13.sp)
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = {
-                    busy = true
-                    error = null
-                    scope.launch {
-                        try {
-                            // 1) Account contract (ТЗ §17) — independent of Mock/Loopback network
-                            when (val acc = AccountSession.login(uin, password)) {
-                                is AccountResult.Err -> {
-                                    busy = false
-                                    error = acc.message
-                                    return@launch
-                                }
-                                is AccountResult.Ok -> Unit
+        error?.let {
+            Text(it, color = skin.danger, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Button(
+            onClick = {
+                if (busy) return@Button
+                busy = true
+                error = null
+                scope.launch {
+                    when (val acc = AccountSession.login(login.trim(), password)) {
+                        is AccountResult.Err -> {
+                            error = acc.message
+                            busy = false
+                        }
+                        is AccountResult.Ok -> {
+                            val uin = acc.value.account.publicUin
+                            SettingsLocator.settings.update {
+                                it.copy(displayName = acc.value.account.displayName.ifBlank { it.displayName })
                             }
-                            // 2) Network session (Mock / Loopback / Real)
                             val ok = NetworkSession.connect(uin, password)
                             busy = false
-                            if (ok) onContinue() else {
-                                error = NetworkSession.lastError ?: s.signInError
+                            if (ok) onContinue()
+                            else {
                                 AccountSession.logout()
+                                error = if (ru) "Сеть: не удалось войти" else "Network sign-in failed"
                             }
-                        } catch (t: Throwable) {
-                            busy = false
-                            error = t.message ?: s.signInError
                         }
                     }
-                },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-            ) { Text(if (busy) s.connecting else s.signIn) }
-            TextButton(onClick = onOpenPack, enabled = !busy) { Text(s.smileyPack, color = skin.accent) }
-            TextButton(onClick = onOpenAtlas, enabled = !busy) { Text(s.themeAtlas, color = skin.accent) }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(s.loopbackHint, fontSize = 12.sp, color = skin.muted)
+                }
+            },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = skin.accent),
+        ) {
+            Text(
+                if (busy) (if (ru) "Вход…" else "Signing in…")
+                else (if (ru) "Войти" else "Sign in"),
+                color = skin.onBackground,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
+
+        TextButton(onClick = onOpenRegister) {
+            Text(
+                if (ru) "Создать аккаунт" else "Create account",
+                color = skin.accent,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (ru) "Демо: demo@zombiq.local / demo (UIN 123456)" else "Demo: demo@zombiq.local / demo",
+            color = skin.muted,
+            fontSize = 11.sp,
+        )
     }
 }

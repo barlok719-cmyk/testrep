@@ -10,13 +10,22 @@ import kotlinx.coroutines.runBlocking
 class MockAccountServiceTest {
 
     @Test
-    fun loginSeededDemo() = runBlocking {
+    fun loginSeededDemoByUin() = runBlocking {
         val svc = MockAccountService(InMemoryTokenStore())
         val r = svc.login("123456", "demo")
         assertIs<AccountResult.Ok<UserSession>>(r)
         assertEquals("123456", r.value.account.publicUin)
         assertTrue(r.value.account.internalId.startsWith("local-"))
         assertNotEquals(r.value.account.internalId, r.value.account.publicUin)
+    }
+
+    @Test
+    fun loginSeededDemoByEmail() = runBlocking {
+        val svc = MockAccountService(InMemoryTokenStore())
+        val r = svc.login("demo@zombiq.local", "demo")
+        assertIs<AccountResult.Ok<UserSession>>(r)
+        assertEquals("123456", r.value.account.publicUin)
+        assertEquals("demo@zombiq.local", r.value.account.email)
     }
 
     @Test
@@ -28,14 +37,17 @@ class MockAccountServiceTest {
     }
 
     @Test
-    fun registerAndRestore() = runBlocking {
+    fun registerAssignsUinAndRestore() = runBlocking {
         val store = InMemoryTokenStore()
         val svc = MockAccountService(store)
-        val reg = svc.register("555001", "secret", "New User")
+        val reg = svc.register("new.user@example.com", "secret", "New User")
         assertIs<AccountResult.Ok<UserSession>>(reg)
+        assertTrue(reg.value.account.publicUin.isNotBlank())
+        assertEquals("new.user@example.com", reg.value.account.email)
+        assertEquals("New User", reg.value.account.displayName)
         val restored = svc.restoreSession()
         assertIs<AccountResult.Ok<UserSession>>(restored)
-        assertEquals("555001", restored.value.account.publicUin)
+        assertEquals(reg.value.account.publicUin, restored.value.account.publicUin)
     }
 
     @Test
