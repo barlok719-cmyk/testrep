@@ -1,20 +1,18 @@
 package icq.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import icq.contacts.ContactTrust
+import icq.contacts.FakeRoster
 import icq.contacts.RosterLocator
 import icq.i18n.AppLocale
 import icq.i18n.appStrings
@@ -31,7 +30,11 @@ import icq.net.NetworkSession
 import icq.theme.IcStatus
 import icq.theme.appSkin
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Add contact by **public UIN** (not email).
+ * Email is only for *your* registration/login.
+ * UIN is the public identity others use to find you (ICQ-style).
+ */
 @Composable
 fun AddContactDialog(
     onDismiss: () -> Unit,
@@ -40,16 +43,27 @@ fun AddContactDialog(
     val skin = appSkin
     val s = appStrings
     val ru = s.locale == AppLocale.Ru
-    val groups = RosterLocator.repository.groups().filter { it.id != "blocked" }
+    val groups = RosterLocator.repository.groups().ifEmpty {
+        listOf(
+            icq.contacts.ContactGroup("general", if (ru) "Общие" else "General", emptyList()),
+            icq.contacts.ContactGroup("work", if (ru) "Работа" else "Work", emptyList()),
+        )
+    }
 
     var uin by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var groupId by remember { mutableStateOf(groups.firstOrNull()?.id ?: "general") }
-    var groupExpanded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val groupTitle = groups.find { it.id == groupId }?.title
-        ?: if (ru) "Общие" else "General"
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = skin.onBackground,
+        unfocusedTextColor = skin.onBackground,
+        focusedBorderColor = skin.accent,
+        unfocusedBorderColor = skin.muted.copy(alpha = 0.4f),
+        focusedLabelColor = skin.accent,
+        unfocusedLabelColor = skin.muted,
+        cursorColor = skin.accent,
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -57,59 +71,60 @@ fun AddContactDialog(
         text = {
             Column {
                 Text(
-                    if (ru) "Введите UIN. Имя подставится, если известно, иначе можно задать своё."
-                    else "Enter UIN. Name is looked up when known, or set your own.",
+                    if (ru)
+                        "Людей ищут по публичному UIN (номер), не по email.\n" +
+                            "Email нужен только чтобы зарегистрировать свой аккаунт; UIN выдаётся автоматически и виден в профиле."
+                    else
+                        "Find people by public UIN (number), not email.\n" +
+                            "Email is only for your own registration; UIN is assigned and shown in profile.",
                     color = skin.muted,
                     fontSize = 12.sp,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = uin,
                     onValueChange = {
                         uin = it.filter { ch -> ch.isDigit() }
                         error = null
-                        val looked = icq.contacts.FakeRoster.lookupName(uin, s.locale)
-                        if (looked != null && name.isBlank()) name = looked
+                        val looked = FakeRoster.lookupName(uin, s.locale)
+                        if (looked != null) name = looked
                     },
-                    label = { Text("UIN") },
+                    label = { Text(if (ru) "UIN собеседника" else "Their UIN") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors,
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(if (ru) "Имя" else "Name") },
+                    label = { Text(if (ru) "Имя (можно изменить)" else "Name (optional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors,
                 )
-                Spacer(Modifier.height(8.dp))
-                ExposedDropdownMenuBox(
-                    expanded = groupExpanded,
-                    onExpandedChange = { groupExpanded = it },
-                ) {
-                    TextField(
-                        value = groupTitle,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(if (ru) "Группа" else "Group") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(groupExpanded) },
-                        modifier = Modifier.menuAnchor().fillMaxWidth(),
-                    )
-                    ExposedDropdownMenu(
-                        expanded = groupExpanded,
-                        onDismissRequest = { groupExpanded = false },
-                    ) {
-                        groups.forEach { g ->
-                            DropdownMenuItem(
-                                text = { Text(g.title) },
-                                onClick = {
-                                    groupId = g.id
-                                    groupExpanded = false
-                                },
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    if (ru) "Группа" else "Group",
+                    color = skin.muted,
+                    fontSize = 12.sp,
+                )
+                groups.forEach { g ->
+                    val selected = g.id == groupId
+                    Text(
+                        text = g.title,
+                        color = if (selected) skin.accent else skin.onBackground,
+                        fontSize = 14.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .background(
+                                if (selected) skin.surface else skin.background,
+                                RoundedCornerShape(6.dp),
                             )
-                        }
-                    }
+                            .clickable { groupId = g.id }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
                 }
                 error?.let {
                     Text(it, color = skin.danger, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
@@ -121,7 +136,7 @@ fun AddContactDialog(
                 onClick = {
                     val id = uin.trim()
                     if (id.length < 3) {
-                        error = if (ru) "UIN слишком короткий" else "UIN too short"
+                        error = if (ru) "Введите UIN (цифры)" else "Enter UIN (digits)"
                         return@TextButton
                     }
                     if (RosterLocator.repository.contactByUin(id) != null) {
@@ -129,7 +144,7 @@ fun AddContactDialog(
                         return@TextButton
                     }
                     val display = name.trim().ifBlank {
-                        icq.contacts.FakeRoster.lookupName(id, s.locale) ?: "UIN $id"
+                        FakeRoster.lookupName(id, s.locale) ?: "UIN $id"
                     }
                     RosterLocator.repository.addContact(
                         uin = id,

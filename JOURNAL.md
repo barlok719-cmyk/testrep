@@ -609,3 +609,8 @@ Cleanup 0.2.0 считаем **закрытой архитектурной ба�
 - **ЧС**: список, разблокировка; блок из меню чата
 - Меню чата ⋮: очистить историю, удалить чат, блок/разблок
 - clearThread / deleteThread в MessageStore
+
+### 2026-12-28 — Fix AddContact + UIN vs email
+- CI: `Unresolved reference ExposedDropdownMenu` → диалог без ExposedDropdown (простой выбор группы)
+- Пояснение в UI: **регистрация = email**, **поиск людей = публичный UIN**
+- Кнопка **+** внизу списка контактов → диалог «UIN собеседника»
